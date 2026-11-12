@@ -54,7 +54,7 @@ export default function Dashboard({ approved, pending, total }) {
     return (
         <DashboardLayout>
             <div className="w-full rounded-lg overflow-hidden shadow-lg p-2">
-                <h1 className="text-3xl text-slate-800 text-center font-semibold mb-2">
+                <h1 className="text-3xl text-slate-800 dark:text-slate-300 text-center font-semibold mb-2">
                     Welcome Back {auth.user.name} / {auth.user.roles[0].name}
                 </h1>
                 <div className="mt-6 rounded-lg bg-white shadow-md p-6">
@@ -84,20 +84,24 @@ export default function Dashboard({ approved, pending, total }) {
                         </div>
                         <div className="space-y-4">
                             <div className="rounded-lg bg-white p-4 shadow-md">
-                                <h3>Total Request User</h3>
-                                <p className="text-3xl font-bold">
+                                <h3 className="text-gray-500">
+                                    Total Request User
+                                </h3>
+                                <p className="text-3xl font-bold dark:text-slate-400">
                                     {stats.total}
                                 </p>
                             </div>
                             <div className="rounded-lg bg-yellow-100 p-4 shadow">
-                                <h3>Pending Approval</h3>
-                                <p className="text-3xl font-bold">
+                                <h3 className="text-gray-500">
+                                    Pending Approval
+                                </h3>
+                                <p className="text-3xl font-bold dark:text-slate-400">
                                     {stats.pending}
                                 </p>
                             </div>
                             <div className="rounded-lg bg-green-100 p-4 shadow">
-                                <h3>Approved</h3>
-                                <p className="text-3xl font-bold">
+                                <h3 className="text-gray-500">Approved</h3>
+                                <p className="text-3xl font-bold dark:text-slate-400">
                                     {stats.approved}
                                 </p>
                             </div>

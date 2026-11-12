@@ -1,4 +1,7 @@
 import "../css/app.css";
+import "../css/font-awesome7/css/fontawesome.css";
+import "../css/font-awesome7/css/solid.css";
+import "../css/font-awesome7/css/brands.css";
 import "./bootstrap";
 
 import { createInertiaApp } from "@inertiajs/react";

@@ -179,8 +179,7 @@ export default function Index({ reportPdms, auth, filters }) {
                                             colSpan={4}
                                             className="p-3 text-red-400"
                                         >
-                                            Data Code {filters.search} tidak
-                                            ditemukan. Coba kata kunci lain.
+                                            Data Code {filters.search} kosong.
                                         </td>
                                     </tr>
                                 )}
