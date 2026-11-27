@@ -29,6 +29,7 @@ Route::get('/', function () {
 Route::group(['middleware' => ['auth', 'verified']], function () {
 	
 	Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+	Route::get('/Analytic', [DashboardController::class, 'index'])->name('Analytic');
 
 	Route::get('/request-new-user-list', [UserController::class, 'reqNewUserList'])->name('request-new-users.list');
 	Route::patch('/request-new-user/{requestNewUser}', [UserController::class, 'reqNewUserApprove'])->name('req-new-user.approve');

@@ -17,4 +17,13 @@ class DashboardController extends Controller
 			'total' => ReqNewUser::count(),
 		]);
 	}
+
+	public function indexAnalytic()
+	{
+		return Inertia::render('MyDashboard', [
+			'approved' => ReqNewUser::where('approved', true)->count(),
+			'pending' => ReqNewUser::where('approved', false)->count(),
+			'total' => ReqNewUser::count(),
+		]);
+	}
 }
