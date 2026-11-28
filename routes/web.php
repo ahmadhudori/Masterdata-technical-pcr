@@ -3,10 +3,8 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ReportPdmController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
-use App\Models\ReqNewUser;
 // use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Route;
@@ -33,33 +31,23 @@ Route::group(['middleware' => ['auth', 'verified']], function () {
 	Route::get('/request-new-user-list', [UserController::class, 'reqNewUserList'])->name('request-new-users.list');
 	Route::patch('/request-new-user/{requestNewUser}', [UserController::class, 'reqNewUserApprove'])->name('req-new-user.approve');
 
+	// Route Role & Permission
 	Route::resource('/permissions', PermissionController::class);
 	Route::resource('/roles', RoleController::class)->except('show');
 	Route::resource('/users', UserController::class);
-	Route::resource('/report-pdm', ReportPdmController::class);
-
-	// Route Report PDM Konstruksi
-	Route::get('/report-pdm/{id}/edit-konstruksi', [ReportPdmController::class, 'editKonstruksi'])->name('report-pdm.edit-konstruksi');
-	Route::put('/report-pdm/{id}/update-konstruksi', [ReportPdmController::class, 'updateKonstruksi'])->name('report-pdm.update-konstruksi');
-
-	// Route Report PDM Material
-	Route::get('/report-pdm/{id}/edit-material', [ReportPdmController::class, 'editMaterial'])->name('report-pdm.edit.material');
-	Route::put('/report-pdm/{id}/update-material', [ReportPdmController::class, 'updateMaterial'])->name('report-pdm.update.material');
 	
-	// Route Report PDM Curing & Building
-	Route::get('/report-pdm/{id}/edit-curing-building', [ReportPdmController::class, 'editCuringBuilding'])->name('report-pdm.edit.curing-building');
-	Route::put('/report-pdm/{id}/update-curing-building', [ReportPdmController::class, 'updateCuringBuilding'])->name('report-pdm.update.curing-building');
+	// Route Profile
+	Route::middleware('auth')->group(function () {
+		Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+		Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+		Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+	});
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
 
 // Route without middleware
 Route::get('/request-new-user', function () {
-	$roles = Role::all();
+	$roles = Role::select('id', 'name')->get();
 	return Inertia::render('Auth/RequestNewUser', [
 		'roles' => $roles
 	]);
@@ -68,3 +56,4 @@ Route::get('/request-new-user', function () {
 Route::post('/request-new-user', [UserController::class, 'reqNewUser'])->name('ReqNewUser.submit');
 
 require __DIR__.'/auth.php';
+require __DIR__.'/reportPdm.php';

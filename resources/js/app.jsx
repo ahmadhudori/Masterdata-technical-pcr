@@ -23,7 +23,7 @@ createInertiaApp({
         if (
             localStorage.getItem("theme") === "dark" ||
             (!(localStorage.getItem("theme") === null) &&
-                window.matchMedia("(prefers-color-scheme: dark").matches)
+                window.matchMedia("prefers-color-scheme: dark").matches)
         ) {
             document.documentElement.classList.add("dark");
         } else {

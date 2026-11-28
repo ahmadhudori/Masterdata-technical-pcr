@@ -157,7 +157,8 @@ class UserController extends Controller implements HasMiddleware
 			broadcast(new UserApprovalUpdated($approved, $pending, $total));
 
 			return Inertia::render('Auth/RequestNewUser', [
-				"data" => $requestNewUser
+				"data" => $requestNewUser,
+				"roles" => Role::select("id", "name")->get()
 			]);
 		} catch (\Throwable $th) {
 			return back()->with([

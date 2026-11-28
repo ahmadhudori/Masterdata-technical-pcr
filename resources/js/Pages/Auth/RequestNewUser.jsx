@@ -2,9 +2,10 @@ import InputError from "@/Components/InputError";
 import InputLabel from "@/Components/InputLabel";
 import TextInput from "@/Components/TextInput";
 import GuestLayout from "@/Layouts/GuestLayout";
+import Select2 from "@/Components/Select2";
 import { Head, Link, useForm } from "@inertiajs/react";
 
-export default function RequestNewUser() {
+export default function RequestNewUser({ roles }) {
     const { data, setData, post, processing, errors, setError, reset } =
         useForm({
             name: "",
@@ -12,25 +13,32 @@ export default function RequestNewUser() {
             role: "",
         });
 
+    const formattedRoles = roles.map((role) => ({
+        value: role.name,
+        label: role.name,
+    }));
+
     const submit = (e) => {
         e.preventDefault();
+        console.log(data.role);
 
         post(route("ReqNewUser.submit"), {
-            onSuccess: (page) => {
-                if (!page.props.data) {
+            onSuccess: (dataRequestNewUserFromUserController) => {
+                if (!dataRequestNewUserFromUserController.props.data) {
                     return alert("Data not found");
                 }
-                const { name, email, role } = page.props.data;
+                const { name, email, role } =
+                    dataRequestNewUserFromUserController.props.data;
 
                 const body = encodeURIComponent(
                     `Dear Pak Andi PW,
 
-Mohon untuk dibuatkan akun baru dengan detail sebagai berikut:
-- Nama: ${name}
-- Email: ${email}
-- Role: ${role}
+        Mohon untuk dibuatkan akun baru dengan detail sebagai berikut:
+        - Nama: ${name}
+        - Email: ${email}
+        - Role: ${role}
 
-Terima kasih.`,
+        Terima kasih.`,
                 );
 
                 const mailto = `mailto:andipw@gt-tires.com?cc=bagus@gt-tires.com,fandi.irawan@gt-tires.com&subject=Request%20New%20User%20App%20Masterdata&body=${body}`;
@@ -90,25 +98,16 @@ Terima kasih.`,
                 {/* Role */}
                 <div className="mt-4">
                     <InputLabel value="Role" />
-                    <select
-                        value={data.role}
-                        onChange={(e) => {
-                            setData("role", e.target.value);
-                            if (errors.role) {
-                                setError("role", null);
-                            }
-                        }}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm dark:bg-gray-900 dark:text-gray-300"
-                    >
-                        <option value="">Pilih Role</option>
-                        <option value="Tech Spec">Tech Spec</option>
-                        <option value="Tech Konstruksi">Tech Konstruksi</option>
-                        <option value="Tech Material">Tech Material</option>
-                        <option value="Tech Curing/Building">
-                            Tech Curing/Building
-                        </option>
-                    </select>
-                    <InputError message={errors.role} className="mt-2" />
+                    <Select2
+                        onChange={(e) => setData("role", e.value)}
+                        options={formattedRoles}
+                        placeholder="Pilih Role..."
+                        isMulti={false}
+                    />
+                    <InputError
+                        message={errors.selectedRoles}
+                        className="mt-2"
+                    />
                 </div>
 
                 {/* Button */}
