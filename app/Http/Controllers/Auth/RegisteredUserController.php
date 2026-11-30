@@ -22,7 +22,7 @@ class RegisteredUserController extends Controller
      */
     public function create(): Response
     {
-		$roles = Role::all();
+		$roles = Role::select('id', 'name')->get();
         return Inertia::render('Auth/Register', ['roles' => $roles]);
     }
 
@@ -37,7 +37,7 @@ class RegisteredUserController extends Controller
             'name' => 'required|string|max:255|unique:'.User::class,
             'email' => 'required|string|lowercase|email|max:255',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-			'selectedRoles' => 'required|array|min:1',
+			'selectedRoles' => 'required|array|max:1',
         ]);
 
         $user = User::create([

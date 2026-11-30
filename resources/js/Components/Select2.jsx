@@ -6,48 +6,57 @@ export default function Select2({
     onChange,
     placeholder,
     defaultOptions,
+    isMulti,
 }) {
-    // Custom Styles
-    const customStyles = {
-        control: (provided, state) => ({
-            ...provided,
-            borderColor: "#708090", // Warna border saat fokus
-            boxShadow: state.isFocused
-                ? "0 0 5px rgba(112, 128, 144, 0.5)"
-                : "none",
-            outline: "none", // Menghilangkan garis biru
-            "&:hover": {
-                borderColor: "#708090", // Warna border saat hover
-            },
-        }),
-        option: (provided, state) => ({
-            ...provided,
-            backgroundColor: state.isSelected ? "#4CAF50" : "transparent", // Warna latar belakang saat dipilih
-            color: state.isSelected ? "white" : "black", // Warna teks saat dipilih
-            "&:hover": {
-                backgroundColor: "#708090", // Warna latar belakang saat hover
-                color: "white", // Warna teks saat hover
-            },
-        }),
-
-        input: (provided) => ({
-            ...provided,
-            "input:focus": {
-                boxShadow: "none !important", // Menghilangkan kotak biru/bayangan saat mengetik
-            },
-        }),
-    };
-
     return (
         <Select
             options={options}
             onChange={onChange}
-            className="basic-multi-select2"
+            unstyled
+            styles={{
+                input: (baseStyles) => ({
+                    ...baseStyles,
+                    "input:focus": {
+                        boxShadow: "none !important", // Melumpuhkan garis bayangan bawaan plugin form Tailwind
+                    },
+                }),
+            }}
+            classNames={{
+                control: (state) =>
+                    `border rounded-md shadow-sm transition-all duration-200
+           ${
+               state.isFocused
+                   ? "border-indigo-500 ring-1 ring-indigo-500 dark:border-indigo-600 dark:ring-indigo-600"
+                   : "border-gray-300 dark:border-gray-700"
+           }
+           bg-white dark:bg-gray-900 
+           text-gray-900 dark:text-gray-300
+           px-3 py-1`,
+
+                input: () =>
+                    `outline-none ring-0 focus:outline-none focus:ring-0
+     [&_input]:focus:outline-none [&_input]:focus:ring-0
+     dark:text-gray-300 m-0 p-0 bg-transparent`, // <-- Mematikan pseudo-element ::after
+                placeholder: () => "text-gray-400 dark:text-gray-500 ",
+                menu: () =>
+                    `mt-1 border rounded-md shadow-lg overflow-hidden
+           bg-white dark:bg-gray-900 
+           border-gray-300 dark:border-gray-700`,
+
+                option: (state) =>
+                    `px-3 py-2 cursor-pointer transition-colors
+				${
+                    state.isSelected
+                        ? "bg-indigo-500 text-white dark:bg-indigo-600"
+                        : state.isFocused
+                          ? "bg-indigo-50 dark:bg-gray-800 text-indigo-900 dark:text-gray-100"
+                          : "text-gray-700 dark:text-gray-300"
+                }`,
+            }}
             defaultValue={defaultOptions || null} // Set nilai default
             classNamePrefix="select"
             placeholder={placeholder || "Pilih opsi..."}
-            isMulti={true} // Aktifkan fitur multiple select
-            styles={customStyles}
+            isMulti={isMulti || false} // Aktifkan fitur multiple select
             menuPortalTarget={document.body}
         />
     );

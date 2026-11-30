@@ -8,7 +8,6 @@ import { Head, usePage } from "@inertiajs/react";
 import Search from "@/Components/Search";
 import hasAnyPermission from "@/Utils/Permissions";
 export default function Index({ auth }) {
-    console.log(usePage().props);
     // destruct permissions props
     const { roles, filters } = usePage().props;
 

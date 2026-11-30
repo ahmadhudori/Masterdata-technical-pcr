@@ -132,7 +132,7 @@ export default function Register() {
                         onChange={handleSelectedRoles}
                         options={formattedRoles}
                         placeholder="Pilih Role..."
-                        className="text-gray-600 text-sm"
+                        isMulti={true}
                     />
                     <InputError
                         message={errors.selectedRoles}

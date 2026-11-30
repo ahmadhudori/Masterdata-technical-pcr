@@ -8,7 +8,6 @@ import Search from "@/Components/Search";
 import hasAnyPermission from "@/Utils/Permissions";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 export default function Index({ auth }) {
-    console.log(usePage().props.filters);
     // destruct permissions props
     const { permissions, filters } = usePage().props;
 
