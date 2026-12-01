@@ -96,7 +96,6 @@ export default function Sidebar({ open }) {
                                 )}
                             </span>
                         </button>
-                        
 
                         <AnimatedDropdown open={openDropdownMaster}>
                             <div className="ml-2 mt-2 space-y-1 border-l-2 border-gray-600 pl-2">
@@ -125,7 +124,7 @@ export default function Sidebar({ open }) {
                                             )}
                                         </span>
                                     </button>
-                                    {openMasterspec && (
+                                    <AnimatedDropdown open={openMasterspec}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
                                             <div>
                                                 <button
@@ -149,7 +148,9 @@ export default function Sidebar({ open }) {
                                                         )}
                                                     </span>
                                                 </button>
-                                                {openRunProgram && (
+                                                <AnimatedDropdown
+                                                    open={openRunProgram}
+                                                >
                                                     <div className="ml-3 border-l border-gray-500 pl-2">
                                                         {[
                                                             "One stage",
@@ -173,7 +174,7 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                             <div>
                                                 <button
@@ -197,7 +198,9 @@ export default function Sidebar({ open }) {
                                                         )}
                                                     </span>
                                                 </button>
-                                                {openInputMaterial && (
+                                                <AnimatedDropdown
+                                                    open={openInputMaterial}
+                                                >
                                                     <div className="ml-3 max-h-[50vh] overflow-y-auto border-l border-gray-500 pl-2">
                                                         {[
                                                             {
@@ -347,10 +350,10 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                         </div>
-                                    )}
+                                    </AnimatedDropdown>
                                 </div>
                                 <div className="bg-gray-700 shadow-md rounded relative">
                                     <button
@@ -378,7 +381,7 @@ export default function Sidebar({ open }) {
                                             )}
                                         </span>
                                     </button>
-                                    {openWip && (
+                                    <AnimatedDropdown open={openWip}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
                                             <div className="relative">
                                                 <button
@@ -394,12 +397,16 @@ export default function Sidebar({ open }) {
                                                         Print WIP Material
                                                     </span>
                                                     <span aria-hidden="true">
-                                                        {openPrintWipMaterial
-                                                            ? "v"
-                                                            : ">"}
+                                                        {openPrintWipMaterial ? (
+                                                            <i className="fa-solid fa-caret-down"></i>
+                                                        ) : (
+                                                            <i className="fa-solid fa-caret-right"></i>
+                                                        )}
                                                     </span>
                                                 </button>
-                                                {openPrintWipMaterial && (
+                                                <AnimatedDropdown
+                                                    open={openPrintWipMaterial}
+                                                >
                                                     <div className="ml-3 max-h-[50vh] overflow-y-auto border-l border-gray-500 pl-2">
                                                         {[
                                                             "Toping Calender",
@@ -437,7 +444,7 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                             <div className="relative">
                                                 <button
@@ -453,12 +460,16 @@ export default function Sidebar({ open }) {
                                                         Print WIP Building
                                                     </span>
                                                     <span aria-hidden="true">
-                                                        {openPrintWipBuilding
-                                                            ? "v"
-                                                            : ">"}
+                                                        {openPrintWipBuilding ? (
+                                                            <i className="fa-solid fa-caret-down"></i>
+                                                        ) : (
+                                                            <i className="fa-solid fa-caret-right"></i>
+                                                        )}
                                                     </span>
                                                 </button>
-                                                {openPrintWipBuilding && (
+                                                <AnimatedDropdown
+                                                    open={openPrintWipBuilding}
+                                                >
                                                     <div className="ml-3 max-h-[50vh] overflow-y-auto border-l border-gray-500 pl-2">
                                                         {[
                                                             "Building One Stage",
@@ -483,7 +494,7 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                             <div className="relative">
                                                 <button
@@ -499,12 +510,16 @@ export default function Sidebar({ open }) {
                                                         Print WIP Curing
                                                     </span>
                                                     <span aria-hidden="true">
-                                                        {openPrintWipCuring
-                                                            ? "v"
-                                                            : ">"}
+                                                        {openPrintWipCuring ? (
+                                                            <i className="fa-solid fa-caret-down"></i>
+                                                        ) : (
+                                                            <i className="fa-solid fa-caret-right"></i>
+                                                        )}
                                                     </span>
                                                 </button>
-                                                {openPrintWipCuring && (
+                                                <AnimatedDropdown
+                                                    open={openPrintWipCuring}
+                                                >
                                                     <div className="ml-3 max-h-[50vh] overflow-y-auto border-l border-gray-500 pl-2">
                                                         {[
                                                             "Curing",
@@ -529,10 +544,10 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                         </div>
-                                    )}
+                                    </AnimatedDropdown>
                                 </div>
                                 <div className="bg-gray-700 shadow-md rounded relative">
                                     <button
@@ -554,7 +569,7 @@ export default function Sidebar({ open }) {
                                             )}
                                         </span>
                                     </button>
-                                    {openOrder && (
+                                    <AnimatedDropdown open={openOrder}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
                                             {[
                                                 "Die Tread",
@@ -579,7 +594,7 @@ export default function Sidebar({ open }) {
                                                 </Link>
                                             ))}
                                         </div>
-                                    )}
+                                    </AnimatedDropdown>
                                 </div>
                                 <div className="bg-gray-700 shadow-md rounded relative">
                                     <button
@@ -603,7 +618,7 @@ export default function Sidebar({ open }) {
                                             )}
                                         </span>
                                     </button>
-                                    {openMasterlist && (
+                                    <AnimatedDropdown open={openMasterlist}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
                                             {[
                                                 "Masterlist All Product",
@@ -622,7 +637,7 @@ export default function Sidebar({ open }) {
                                                 </Link>
                                             ))}
                                         </div>
-                                    )}
+                                    </AnimatedDropdown>
                                 </div>
                             </div>
                         </AnimatedDropdown>
@@ -673,7 +688,7 @@ export default function Sidebar({ open }) {
                                 )}
                             </span>
                         </button>
-                        {openDropdown && (
+                        <AnimatedDropdown open={openDropdown}>
                             <div className="ml-2 mt-2 space-y-1 border-l-2 border-gray-600 pl-2">
                                 <div className="bottom-0 left-0 bg-gray-700 hover:bg-gray-600 shadow-md rounded">
                                     <Link
@@ -728,7 +743,7 @@ export default function Sidebar({ open }) {
                                     </Link>
                                 </div>
                             </div>
-                        )}
+                        </AnimatedDropdown>
                     </div>
                     <a
                         href="#"
