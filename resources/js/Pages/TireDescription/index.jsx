@@ -183,7 +183,7 @@ export default function Index() {
                             </tbody>
                         </table>
                     </div>
-                    <div className="flex items-center gap-10 justify-end mt-4">
+                    <div className="flex items-center gap-10 justify-between mt-4">
                         <div className="flex items-center gap-2 mt-4">
                             <label htmlFor="total-size">Total : </label>
                             <input
@@ -193,23 +193,25 @@ export default function Index() {
                                 className="w-32 px-3 py-2 rounded-md bg-gray-700 border border-gray-600 focus:outline-none"
                             />
                         </div>
-                        {hasAnyPermission(["report pdm create"]) && (
+                        <div className="flex items-center gap-5">
+                            {hasAnyPermission(["report pdm create"]) && (
                             <button
                                 // onClick={() => setShowAddForm(true)}
                                 className="mt-4 px-4 py-2 bg-green-600 rounded-md hover:bg-green-700"
                             >
                                 <i class="fa-solid fa-circle-plus"></i> Add
                             </button>
-                        )}
-                        <button className="mt-4 ml-2 px-4 py-2 bg-blue-600 rounded-md hover:bg-blue-700">
-                            <i class="fa-solid fa-pen"></i> Edit
-                        </button>
-                        <button className="mt-4 ml-2 px-4 py-2 bg-red-600 rounded-md hover:bg-red-700">
-                            <i class="fa-solid fa-trash"></i> Delete
-                        </button>
-                        <button className="mt-4 ml-2 px-4 py-2 bg-yellow-600 rounded-md hover:bg-yellow-700">
-                            <i class="fa-solid fa-circle-xmark"></i> Close
-                        </button>
+                            )}
+                            <button className="mt-4 ml-2 px-4 py-2 bg-blue-600 rounded-md hover:bg-blue-700">
+                                <i class="fa-solid fa-pen"></i> Edit
+                            </button>
+                            <button className="mt-4 ml-2 px-4 py-2 bg-red-600 rounded-md hover:bg-red-700">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                            <button className="mt-4 ml-2 px-4 py-2 bg-yellow-600 rounded-md hover:bg-yellow-700">
+                                <i class="fa-solid fa-circle-xmark"></i> Close
+                            </button>
+                        </div>
                     </div>
                 </div>
                 {/* <AddFormReportPdm
