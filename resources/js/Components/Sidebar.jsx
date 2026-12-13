@@ -572,25 +572,37 @@ export default function Sidebar({ open }) {
                                     <AnimatedDropdown open={openOrder}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
                                             {[
-                                                "Die Tread",
-                                                "Die Sidewall",
-                                                "Die Apex",
-                                                "Order Material",
+                                                {
+                                                    name: "Die Tread",
+                                                    route: "order-die-tread.index",
+                                                },
+                                                {
+                                                    name: "Die Sidewall",
+                                                    route: "order-die-sidewall.index",
+                                                },
+                                                {
+                                                    name: "Die Apex",
+                                                    route: "order-die-apex.index",
+                                                },
+                                                {
+                                                    name: "Order Material",
+                                                    route: "order-die-material.index",
+                                                },
                                             ].map((item) => (
                                                 <Link
-                                                    key={item}
+                                                    key={item.name}
                                                     href={
                                                         auth.user.roles[0]
                                                             .name ===
-                                                        "Tech Material"
+                                                        "Tech Spec"
                                                             ? route(
-                                                                  "report-pdm.index",
+                                                                  "order-die-sidewall.index",
                                                               )
                                                             : "#"
                                                     }
                                                     className="block rounded px-3 py-2 text-sm text-gray-300 hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•']"
                                                 >
-                                                    {item}
+                                                    {item.name}
                                                 </Link>
                                             ))}
                                         </div>
@@ -649,6 +661,14 @@ export default function Sidebar({ open }) {
                     >
                         Analytic
                     </Link>
+                    {hasAnyPermission(["safety control board index"]) && (
+                        <Link
+                            href={route("safety-control-board.index")}
+                            className={`block hover:bg-gray-700 p-2 rounded ${route().current("safety-control-board.*") ? "bg-gray-700" : ""}`}
+                        >
+                            Safety Control Board
+                        </Link>
+                    )}
                     <Link
                         href="#"
                         className="block hover:bg-gray-700 p-2 rounded"
