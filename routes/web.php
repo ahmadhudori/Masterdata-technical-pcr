@@ -59,5 +59,5 @@ Route::post('/request-new-user', [UserController::class, 'reqNewUser'])->name('R
 require __DIR__.'/auth.php';
 require __DIR__.'/reportPdm.php';
 require __DIR__.'/masterspec.php';
-require __DIR__.'/order.php';
+// require __DIR__.'/order.php';
 require __DIR__.'/safetyControlBoard.php';
