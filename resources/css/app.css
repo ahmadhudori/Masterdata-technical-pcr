@@ -13,3 +13,5 @@
 .filled {
     @apply w-full text-white rounded-md cursor-default focus:outline-none ring-1 ring-green-700 border border-green-700 bg-green-500 placeholder:text-slate-300 !important;
 }
+
+

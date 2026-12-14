@@ -82,8 +82,8 @@ export default function Login({ status, canResetPassword }) {
 
                     <InputError message={errors.password} className="mt-2" />
                 </div>
-                <div className="mt-4 block">
-                    <label className="flex items-center">
+                <div className="mt-4 inline-block">
+                    <div className="flex items-center">
                         <Checkbox
                             name="remember"
                             checked={data.remember}
@@ -91,10 +91,10 @@ export default function Login({ status, canResetPassword }) {
                                 setData("remember", e.target.checked)
                             }
                         />
-                        <span className="ms-2 text-sm text-gray-600 dark:text-gray-400">
+                        <span className="ms-2 text-sm text-black dark:text-black">
                             Remember me
                         </span>
-                    </label>
+                    </div>
                 </div>
 
                 <div className="mt-4 flex items-center justify-center">
@@ -111,9 +111,9 @@ export default function Login({ status, canResetPassword }) {
                     {canResetPassword && (
                         <Link
                             href={route("password.request")}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-gray-400 dark:hover:text-gray-100 dark:focus:ring-offset-gray-800"
+                            className="rounded-md text-sm text-black underline hover:text-black focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-black dark:hover:text-black dark:focus:ring-offset-gray-800"
                         >
-                            Forgot your password?
+                            Forgot your password ?
                         </Link>
                     )}
 
@@ -121,7 +121,7 @@ export default function Login({ status, canResetPassword }) {
                     <span className="ml-4">
                         <Link
                             href={route("ReqNewUser")}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-gray-400 dark:hover:text-gray-100 dark:focus:ring-offset-gray-800"
+                            className="rounded-md text-sm text-black underline hover:text-black focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-black dark:hover:text-black dark:focus:ring-offset-gray-800"
                         >
                             Request New User
                         </Link>

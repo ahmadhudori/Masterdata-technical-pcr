@@ -27,6 +27,7 @@ export default function Sidebar({ open }) {
     const [openRunProgram, setOpenRunProgram] = useState(false);
     const [openInputMaterial, setOpenInputMaterial] = useState(false);
     const [openWip, setOpenWip] = useState(false);
+    const [openRpmRs, setOpenRpmRs] = useState(false);
     const [openPrintWipMaterial, setOpenPrintWipMaterial] = useState(false);
     const [openPrintWipBuilding, setOpenPrintWipBuilding] = useState(false);
     const [openPrintWipCuring, setOpenPrintWipCuring] = useState(false);
@@ -62,7 +63,7 @@ export default function Sidebar({ open }) {
                         href={route("dashboard")}
                         className={`block hover:bg-gray-700 p-2 rounded ${route().current("dashboard") ? "bg-gray-700" : ""}`}
                     >
-                        Control Board
+                        <i class="fa-solid fa-chalkboard"></i> Control Board
                     </Link>
 
                     <div
@@ -78,6 +79,7 @@ export default function Sidebar({ open }) {
                                     setOpenRunProgram(false);
                                     setOpenInputMaterial(false);
                                     setOpenWip(false);
+                                    setOpenRpmRs(false);
                                     setOpenPrintWipMaterial(false);
                                     setOpenPrintWipBuilding(false);
                                     setOpenPrintWipCuring(false);
@@ -87,7 +89,10 @@ export default function Sidebar({ open }) {
                             }}
                             className="flex w-full items-center justify-between font-semibold p-2"
                         >
-                            <span>Master</span>
+                            <span>
+                                {" "}
+                                <i class="fa-solid fa-database"></i> Master
+                            </span>
                             <span aria-hidden="true" className="text-blue-100">
                                 {openDropdownMaster ? (
                                     <i className="fa-solid fa-caret-down"></i>
@@ -96,7 +101,6 @@ export default function Sidebar({ open }) {
                                 )}
                             </span>
                         </button>
-                        
 
                         <AnimatedDropdown open={openDropdownMaster}>
                             <div className="ml-2 mt-2 space-y-1 border-l-2 border-gray-600 pl-2">
@@ -125,7 +129,7 @@ export default function Sidebar({ open }) {
                                             )}
                                         </span>
                                     </button>
-                                    {openMasterspec && (
+                                    <AnimatedDropdown open={openMasterspec}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
                                             <div>
                                                 <button
@@ -149,7 +153,9 @@ export default function Sidebar({ open }) {
                                                         )}
                                                     </span>
                                                 </button>
-                                                {openRunProgram && (
+                                                <AnimatedDropdown
+                                                    open={openRunProgram}
+                                                >
                                                     <div className="ml-3 border-l border-gray-500 pl-2">
                                                         {[
                                                             "One stage",
@@ -173,7 +179,7 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                             <div>
                                                 <button
@@ -197,7 +203,9 @@ export default function Sidebar({ open }) {
                                                         )}
                                                     </span>
                                                 </button>
-                                                {openInputMaterial && (
+                                                <AnimatedDropdown
+                                                    open={openInputMaterial}
+                                                >
                                                     <div className="ml-3 max-h-[50vh] overflow-y-auto border-l border-gray-500 pl-2">
                                                         {[
                                                             {
@@ -347,10 +355,10 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                         </div>
-                                    )}
+                                    </AnimatedDropdown>
                                 </div>
                                 <div className="bg-gray-700 shadow-md rounded relative">
                                     <button
@@ -359,6 +367,7 @@ export default function Sidebar({ open }) {
                                             const nextOpen = !openWip;
                                             setOpenWip(nextOpen);
                                             if (!nextOpen) {
+                                                setOpenRpmRs(false);
                                                 setOpenPrintWipMaterial(false);
                                                 setOpenPrintWipBuilding(false);
                                                 setOpenPrintWipCuring(false);
@@ -378,8 +387,46 @@ export default function Sidebar({ open }) {
                                             )}
                                         </span>
                                     </button>
-                                    {openWip && (
+                                    <AnimatedDropdown open={openWip}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
+                                            <div className="relative">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setOpenRpmRs(
+                                                            (isOpen) => !isOpen,
+                                                        )
+                                                    }
+                                                    className="flex items-center justify-between px-3 py-2 hover:bg-gray-600 rounded w-full"
+                                                >
+                                                    <span>RPM dan RS</span>
+                                                    <span aria-hidden="true">
+                                                        {openRpmRs ? (
+                                                            <i className="fa-solid fa-caret-down"></i>
+                                                        ) : (
+                                                            <i className="fa-solid fa-caret-right"></i>
+                                                        )}
+                                                    </span>
+                                                </button>
+                                                <AnimatedDropdown
+                                                    open={openRpmRs}
+                                                >
+                                                    <div className="ml-3 border-l border-gray-500 pl-2">
+                                                        {[
+                                                            "RPM & RS Tread",
+                                                            "RPM & RS Sidewall",
+                                                        ].map((item) => (
+                                                            <Link
+                                                                key={item}
+                                                                href="#"
+                                                                className="block rounded px-3 py-2 text-sm text-gray-300 hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•']"
+                                                            >
+                                                                {item}
+                                                            </Link>
+                                                        ))}
+                                                    </div>
+                                                </AnimatedDropdown>
+                                            </div>
                                             <div className="relative">
                                                 <button
                                                     type="button"
@@ -394,12 +441,16 @@ export default function Sidebar({ open }) {
                                                         Print WIP Material
                                                     </span>
                                                     <span aria-hidden="true">
-                                                        {openPrintWipMaterial
-                                                            ? "v"
-                                                            : ">"}
+                                                        {openPrintWipMaterial ? (
+                                                            <i className="fa-solid fa-caret-down"></i>
+                                                        ) : (
+                                                            <i className="fa-solid fa-caret-right"></i>
+                                                        )}
                                                     </span>
                                                 </button>
-                                                {openPrintWipMaterial && (
+                                                <AnimatedDropdown
+                                                    open={openPrintWipMaterial}
+                                                >
                                                     <div className="ml-3 max-h-[50vh] overflow-y-auto border-l border-gray-500 pl-2">
                                                         {[
                                                             "Toping Calender",
@@ -437,7 +488,7 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                             <div className="relative">
                                                 <button
@@ -453,12 +504,16 @@ export default function Sidebar({ open }) {
                                                         Print WIP Building
                                                     </span>
                                                     <span aria-hidden="true">
-                                                        {openPrintWipBuilding
-                                                            ? "v"
-                                                            : ">"}
+                                                        {openPrintWipBuilding ? (
+                                                            <i className="fa-solid fa-caret-down"></i>
+                                                        ) : (
+                                                            <i className="fa-solid fa-caret-right"></i>
+                                                        )}
                                                     </span>
                                                 </button>
-                                                {openPrintWipBuilding && (
+                                                <AnimatedDropdown
+                                                    open={openPrintWipBuilding}
+                                                >
                                                     <div className="ml-3 max-h-[50vh] overflow-y-auto border-l border-gray-500 pl-2">
                                                         {[
                                                             "Building One Stage",
@@ -483,7 +538,7 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                             <div className="relative">
                                                 <button
@@ -499,12 +554,16 @@ export default function Sidebar({ open }) {
                                                         Print WIP Curing
                                                     </span>
                                                     <span aria-hidden="true">
-                                                        {openPrintWipCuring
-                                                            ? "v"
-                                                            : ">"}
+                                                        {openPrintWipCuring ? (
+                                                            <i className="fa-solid fa-caret-down"></i>
+                                                        ) : (
+                                                            <i className="fa-solid fa-caret-right"></i>
+                                                        )}
                                                     </span>
                                                 </button>
-                                                {openPrintWipCuring && (
+                                                <AnimatedDropdown
+                                                    open={openPrintWipCuring}
+                                                >
                                                     <div className="ml-3 max-h-[50vh] overflow-y-auto border-l border-gray-500 pl-2">
                                                         {[
                                                             "Curing",
@@ -529,10 +588,10 @@ export default function Sidebar({ open }) {
                                                             </Link>
                                                         ))}
                                                     </div>
-                                                )}
+                                                </AnimatedDropdown>
                                             </div>
                                         </div>
-                                    )}
+                                    </AnimatedDropdown>
                                 </div>
                                 <div className="bg-gray-700 shadow-md rounded relative">
                                     <button
@@ -554,7 +613,7 @@ export default function Sidebar({ open }) {
                                             )}
                                         </span>
                                     </button>
-                                    {openOrder && (
+                                    <AnimatedDropdown open={openOrder}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
                                             {[
                                                 "Die Tread",
@@ -579,7 +638,7 @@ export default function Sidebar({ open }) {
                                                 </Link>
                                             ))}
                                         </div>
-                                    )}
+                                    </AnimatedDropdown>
                                 </div>
                                 <div className="bg-gray-700 shadow-md rounded relative">
                                     <button
@@ -603,7 +662,7 @@ export default function Sidebar({ open }) {
                                             )}
                                         </span>
                                     </button>
-                                    {openMasterlist && (
+                                    <AnimatedDropdown open={openMasterlist}>
                                         <div className="ml-3 border-l border-gray-500 pl-2">
                                             {[
                                                 "Masterlist All Product",
@@ -622,7 +681,7 @@ export default function Sidebar({ open }) {
                                                 </Link>
                                             ))}
                                         </div>
-                                    )}
+                                    </AnimatedDropdown>
                                 </div>
                             </div>
                         </AnimatedDropdown>
@@ -673,7 +732,7 @@ export default function Sidebar({ open }) {
                                 )}
                             </span>
                         </button>
-                        {openDropdown && (
+                        <AnimatedDropdown open={openDropdown}>
                             <div className="ml-2 mt-2 space-y-1 border-l-2 border-gray-600 pl-2">
                                 <div className="bottom-0 left-0 bg-gray-700 hover:bg-gray-600 shadow-md rounded">
                                     <Link
@@ -728,7 +787,7 @@ export default function Sidebar({ open }) {
                                     </Link>
                                 </div>
                             </div>
-                        )}
+                        </AnimatedDropdown>
                     </div>
                     <a
                         href="#"
