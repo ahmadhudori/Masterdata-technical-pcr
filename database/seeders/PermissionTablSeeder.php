@@ -38,6 +38,12 @@ class PermissionTablSeeder extends Seeder
 		Permission::create(['name' => 'report pdm edit', 'guard_name' => 'web']);
 		Permission::create(['name' => 'report pdm delete', 'guard_name' => 'web']);
 
+		// Safety Control Board
+		Permission::firstOrCreate(['name' => 'safety control board index', 'guard_name' => 'web']);
+		Permission::firstOrCreate(['name' => 'safety control board create', 'guard_name' => 'web']);
+		Permission::firstOrCreate(['name' => 'safety control board edit', 'guard_name' => 'web']);
+		Permission::firstOrCreate(['name' => 'safety control board delete', 'guard_name' => 'web']);
+
 		Role::findByName('Tech Spec')->givePermissionTo([
 			Permission::all()
 		]);
@@ -46,14 +52,17 @@ class PermissionTablSeeder extends Seeder
 			'report pdm index',
 			'report pdm create',
 			'report pdm edit',
+			'safety control board index',
 		]);
 		Role::findByName('Tech Material')->givePermissionTo([
 			'report pdm index',
 			'report pdm edit',
+			'safety control board index',
 		]);
 		Role::findByName('Tech Curing & Building')->givePermissionTo([
 			'report pdm index',
 			'report pdm edit',
+			'safety control board index',
 		]);
     }
 }
