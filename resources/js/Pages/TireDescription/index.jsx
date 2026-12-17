@@ -1,22 +1,23 @@
 import Container from "@/Components/Container";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import hasAnyPermission from "@/Utils/Permissions";
-import { Link, usePage } from "@inertiajs/react";
-import { useMemo, useState } from "react";
+import { Link, router, usePage } from "@inertiajs/react";
+import { useEffect, useState } from "react";
 
 const columns = [
     { key: "code", label: "CODE", width: 110 },
     { key: "status", label: "STATUS", width: 120 },
-    { key: "machine", label: "TYPE MACHINE", width: 150 },
+    { key: "machine", label: "MACHINE", width: 150 },
+    { key: "type_machine", label: "TYPE MACHINE", width: 150 },
     { key: "size", label: "SIZE", width: 170 },
     { key: "pattern", label: "PATTERN", width: 190 },
     { key: "load_index", label: "LOAD INDEX", width: 130 },
     { key: "e_reg", label: "E REG", width: 110 },
     { key: "approval_number", label: "APPROVAL NUMBER", width: 180 },
     { key: "mold_number", label: "MOLD NUMBER", width: 160 },
-    { key: "tipe_status", label: "TYPE STATUS", width: 140 },
+    { key: "type_status", label: "TYPE STATUS", width: 140 },
     { key: "size_status", label: "SIZE STATUS", width: 140 },
-    { key: "tipe_drum", label: "TYPE DRUM", width: 140 },
+    { key: "type_drum", label: "TYPE DRUM", width: 140 },
     { key: "pic_spec", label: "PIC SPEC", width: 150 },
     { key: "pic_konstruksi", label: "PIC KONSTRUKSI", width: 170 },
     { key: "created_at", label: "CREATE AT", width: 170 },
@@ -33,9 +34,7 @@ function exportRows(rows, visibleColumns) {
     const csv = [
         visibleColumns.map(({ label }) => escapeCell(label)).join(","),
         ...rows.map((row) =>
-            visibleColumns
-                .map(({ key }) => escapeCell(row[key]))
-                .join(","),
+            visibleColumns.map(({ key }) => escapeCell(row[key])).join(","),
         ),
     ].join("\r\n");
     const blob = new Blob(["\uFEFF", csv], {
@@ -49,103 +48,150 @@ function exportRows(rows, visibleColumns) {
     URL.revokeObjectURL(url);
 }
 
-export default function Index({ oneStageData = [], twoStageData = [] }) {
+export default function Index({ tireData, filters = {} }) {
     const { auth } = usePage().props;
-    const [search, setSearch] = useState("");
+
+    const [search, setSearch] = useState(filters.search ?? "");
     const [selectedId, setSelectedId] = useState(null);
-    const [pageSize, setPageSize] = useState(10);
-    const [page, setPage] = useState(1);
-    const [sort, setSort] = useState({ key: "code", direction: "asc" });
+
+    const [pageSize, setPageSize] = useState(Number(filters.per_page ?? 10));
+
+    const [sort, setSort] = useState({
+        key: filters.sort ?? "code",
+        direction: filters.direction ?? "asc",
+    });
+
     const [visibleColumns, setVisibleColumns] = useState(
         initialColumnVisibility,
     );
-    const [showAllHistory, setShowAllHistory] = useState(true);
+
     const [viewingRecord, setViewingRecord] = useState(null);
+    const [showAllHistory, setShowAllHistory] = useState(true);
 
-    const allRows = useMemo(
-        () => [
-            ...oneStageData.map((item) => ({
-                ...item,
-                tipe_status: item.tipe_status ?? item.type_status,
-                tipe_drum: item.tipe_drum ?? item.drum,
-                stage: "One Stage",
-                rowId: `one-${item.id}`,
-            })),
-            ...twoStageData.map((item) => ({
-                ...item,
-                tipe_status: item.tipe_status ?? item.type_status,
-                tipe_drum: item.tipe_drum ?? item.drum,
-                stage: "Two Stage",
-                rowId: `two-${item.id}`,
-            })),
-        ],
-        [oneStageData, twoStageData],
-    );
+    // Data yang sudah dipaginasi oleh Laravel
+    const rows = (tireData?.data ?? []).map((item) => ({
+        ...item,
+        rowId: `${item.stage}-${item.id}`,
+    }));
 
-    const filteredRows = useMemo(() => {
-        const keyword = search.trim().toLowerCase();
-        const filtered = allRows.filter((item) => {
-            if (
-                !showAllHistory &&
-                (item.is_history === true ||
-                    item.is_history === 1 ||
-                    item.is_history === "1")
-            ) {
-                return false;
-            }
+    // Informasi pagination dari Laravel
+    const currentPage = tireData?.current_page ?? 1;
+    const totalPages = tireData?.last_page ?? 1;
+    const totalData = tireData?.total ?? 0;
+    const from = tireData?.from ?? 0;
+    const to = tireData?.to ?? 0;
 
-            return (
-                !keyword ||
-                columns.some(({ key }) =>
-                    String(item[key] ?? "")
-                        .toLowerCase()
-                        .includes(keyword),
-                )
-            );
-        });
-
-        return filtered.sort((a, b) => {
-            const first = String(a[sort.key] ?? "").toLowerCase();
-            const second = String(b[sort.key] ?? "").toLowerCase();
-            const result = first.localeCompare(second, undefined, {
-                numeric: true,
-                sensitivity: "base",
-            });
-            return sort.direction === "asc" ? result : -result;
-        });
-    }, [allRows, search, showAllHistory, sort]);
-
-    const rowsPerPage =
-        pageSize === "all" ? Math.max(filteredRows.length, 1) : pageSize;
-    const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
-    const pageRows = filteredRows.slice(
-        (currentPage - 1) * rowsPerPage,
-        currentPage * rowsPerPage,
-    );
-    const selectedRecord =
-        filteredRows.find((row) => row.rowId === selectedId) ?? null;
+    // Kolom yang sedang ditampilkan
     const shownColumns = columns.filter(({ key }) => visibleColumns[key]);
 
-    const toggleSort = (key) => {
-        setSort((current) => ({
-            key,
-            direction:
-                current.key === key && current.direction === "asc"
-                    ? "desc"
-                    : "asc",
-        }));
+    // Record yang dipilih pada halaman aktif
+    const selectedRecord = rows.find((row) => row.rowId === selectedId) ?? null;
+
+    // Parameter yang dikirim ke Laravel
+    const visitIndex = (params = {}) => {
+        router.get(
+            route("tire-description.index"),
+            {
+                search,
+                sort: sort.key,
+                direction: sort.direction,
+                per_page: pageSize,
+                page: currentPage,
+                ...params,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ["tireData", "filters"],
+            },
+        );
     };
 
-    const updatePageSize = (event) => {
-        setPageSize(
-            event.target.value === "all" ? "all" : Number(event.target.value),
+    // Debounce pencarian agar tidak request setiap karakter
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            router.get(
+                route("tire-description.index"),
+                {
+                    search,
+                    sort: sort.key,
+                    direction: sort.direction,
+                    per_page: pageSize,
+                    page: 1,
+                },
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                    only: ["tireData", "filters"],
+                },
+            );
+        }, 400);
+
+        return () => clearTimeout(timeout);
+    }, [search]);
+
+    // Sorting dilakukan oleh Laravel
+    const toggleSort = (key) => {
+        const direction =
+            sort.key === key && sort.direction === "asc" ? "desc" : "asc";
+
+        setSort({ key, direction });
+
+        router.get(
+            route("tire-description.index"),
+            {
+                search,
+                sort: key,
+                direction,
+                per_page: pageSize,
+                page: 1,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ["tireData", "filters"],
+            },
         );
-        setPage(1);
+    };
+
+    // Mengubah jumlah data per halaman
+    const updatePageSize = (event) => {
+        const value = Number(event.target.value);
+
+        setPageSize(value);
+
+        router.get(
+            route("tire-description.index"),
+            {
+                search,
+                sort: sort.key,
+                direction: sort.direction,
+                per_page: value,
+                page: 1,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ["tireData", "filters"],
+            },
+        );
+    };
+
+    // Pindah halaman
+    const changePage = (newPage) => {
+        if (newPage < 1 || newPage > totalPages) return;
+
+        visitIndex({ page: newPage });
     };
 
     const stickyOffset = (key) => {
-        const fixedKeys = columns.slice(0, 4).map(({ key: columnKey }) => columnKey);
+        const fixedKeys = columns
+            .slice(0, 4)
+            .map(({ key: columnKey }) => columnKey);
         const index = fixedKeys.indexOf(key);
         if (index < 0) return undefined;
         return fixedKeys
@@ -270,7 +316,7 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                             </button>
                             <button
                                 type="button"
-                                onClick={() => exportRows(filteredRows, shownColumns)}
+                                onClick={() => exportRows(rows, shownColumns)}
                                 className="rounded-md border border-emerald-500 bg-gradient-to-r from-emerald-50 to-green-100 px-3 py-2 text-sm font-semibold text-emerald-800 shadow-sm transition hover:-translate-y-0.5 hover:from-emerald-100 hover:to-green-200 hover:shadow-md"
                             >
                                 <i className="fa-solid fa-file-excel mr-2 text-emerald-700" />
@@ -297,7 +343,7 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                     Tampilkan Kolom
                                     <i className="fa-solid fa-chevron-down ml-2 text-xs" />
                                 </summary>
-                                <div className="absolute right-0 z-20 mt-2 max-h-80 w-56 overflow-y-auto rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+                                <div className="absolute right-0 z-40 mt-2 max-h-80 w-56 overflow-y-auto rounded-md border border-slate-200 bg-white p-2 shadow-lg">
                                     {columns.map(({ key, label }) => (
                                         <label
                                             key={key}
@@ -310,7 +356,9 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                                     setVisibleColumns(
                                                         (current) => ({
                                                             ...current,
-                                                            [key]: !current[key],
+                                                            [key]: !current[
+                                                                key
+                                                            ],
                                                         }),
                                                     )
                                                 }
@@ -336,9 +384,6 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                 <option value={25}>25</option>
                                 <option value={50}>50</option>
                                 <option value={100}>100</option>
-                                <option value="all">
-                                    Semua data
-                                </option>
                             </select>
                             data
                         </label>
@@ -349,7 +394,6 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                 value={search}
                                 onChange={(event) => {
                                     setSearch(event.target.value);
-                                    setPage(1);
                                 }}
                                 placeholder="Cari data..."
                                 className="w-56 rounded border-slate-300 py-1.5 text-sm focus:border-blue-500 focus:ring-blue-500"
@@ -398,8 +442,8 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {pageRows.length ? (
-                                    pageRows.map((row) => (
+                                {rows.length ? (
+                                    rows.map((row) => (
                                         <tr
                                             key={row.rowId}
                                             onClick={() =>
@@ -449,40 +493,32 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
 
                     <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm">
                         <span className="text-slate-600">
-                            {filteredRows.length === 0
+                            {totalData === 0
                                 ? "0 data"
-                                : `${(currentPage - 1) * rowsPerPage + 1} - ${Math.min(
-                                      currentPage * rowsPerPage,
-                                      filteredRows.length,
-                                  )} dari ${filteredRows.length} data`}
+                                : `${from} - ${to} dari ${totalData} data`}
                         </span>
+
                         <nav
                             aria-label="Pagination"
                             className="flex items-center gap-2"
                         >
                             <button
                                 type="button"
-                                onClick={() =>
-                                    setPage((current) =>
-                                        Math.max(1, current - 1),
-                                    )
-                                }
-                                disabled={currentPage === 1}
+                                onClick={() => changePage(currentPage - 1)}
+                                disabled={currentPage <= 1}
                                 className="rounded border border-slate-300 px-3 py-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 Back
                             </button>
+
                             <span className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white">
-                                {currentPage}
+                                {currentPage} / {totalPages}
                             </span>
+
                             <button
                                 type="button"
-                                onClick={() =>
-                                    setPage((current) =>
-                                        Math.min(totalPages, current + 1),
-                                    )
-                                }
-                                disabled={currentPage === totalPages}
+                                onClick={() => changePage(currentPage + 1)}
+                                disabled={currentPage >= totalPages}
                                 className="rounded border border-slate-300 px-3 py-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 Next

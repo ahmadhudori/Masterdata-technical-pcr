@@ -14,6 +14,10 @@ export default function Select2({
             onChange={onChange}
             unstyled
             styles={{
+                menuPortal: (base) => ({
+                    ...base,
+                    zIndex: 9999,
+                }),
                 input: (baseStyles) => ({
                     ...baseStyles,
                     "input:focus": {
