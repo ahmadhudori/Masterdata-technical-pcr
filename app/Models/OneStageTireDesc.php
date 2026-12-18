@@ -5,8 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class OneStageTireDesc extends Model
+class TableTireDesc extends Model
 {
-    /** @use HasFactory<\Database\Factories\OneStageTireDescFactory> */
+    /** @use HasFactory<\Database\Factories\TableTireDescFactory> */
     use HasFactory;
 }

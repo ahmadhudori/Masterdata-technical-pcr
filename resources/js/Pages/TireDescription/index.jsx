@@ -7,7 +7,8 @@ import { useMemo, useState } from "react";
 const columns = [
     { key: "code", label: "CODE", width: 110 },
     { key: "status", label: "STATUS", width: 120 },
-    { key: "machine", label: "TYPE MACHINE", width: 150 },
+    { key: "machine", label: "MACHINE", width: 150 },
+    { key: "type_machine", label: "TYPE MACHINE", width: 150 },
     { key: "size", label: "SIZE", width: 170 },
     { key: "pattern", label: "PATTERN", width: 190 },
     { key: "load_index", label: "LOAD INDEX", width: 130 },
@@ -19,6 +20,7 @@ const columns = [
     { key: "tipe_drum", label: "TYPE DRUM", width: 140 },
     { key: "pic_spec", label: "PIC SPEC", width: 150 },
     { key: "pic_konstruksi", label: "PIC KONSTRUKSI", width: 170 },
+    { key: "keterangan", label: "KETERANGAN", width: 170 },
     { key: "created_at", label: "CREATE AT", width: 170 },
     { key: "updated_at", label: "UPDATE AT", width: 170 },
 ];
@@ -33,9 +35,7 @@ function exportRows(rows, visibleColumns) {
     const csv = [
         visibleColumns.map(({ label }) => escapeCell(label)).join(","),
         ...rows.map((row) =>
-            visibleColumns
-                .map(({ key }) => escapeCell(row[key]))
-                .join(","),
+            visibleColumns.map(({ key }) => escapeCell(row[key])).join(","),
         ),
     ].join("\r\n");
     const blob = new Blob(["\uFEFF", csv], {
@@ -49,7 +49,7 @@ function exportRows(rows, visibleColumns) {
     URL.revokeObjectURL(url);
 }
 
-export default function Index({ oneStageData = [], twoStageData = [] }) {
+export default function Index({ tableTireDesc = [] }) {
     const { auth } = usePage().props;
     const [search, setSearch] = useState("");
     const [selectedId, setSelectedId] = useState(null);
@@ -64,22 +64,15 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
 
     const allRows = useMemo(
         () => [
-            ...oneStageData.map((item) => ({
+            ...tableTireDesc.map((item) => ({
                 ...item,
                 tipe_status: item.tipe_status ?? item.type_status,
                 tipe_drum: item.tipe_drum ?? item.drum,
                 stage: "One Stage",
                 rowId: `one-${item.id}`,
             })),
-            ...twoStageData.map((item) => ({
-                ...item,
-                tipe_status: item.tipe_status ?? item.type_status,
-                tipe_drum: item.tipe_drum ?? item.drum,
-                stage: "Two Stage",
-                rowId: `two-${item.id}`,
-            })),
         ],
-        [oneStageData, twoStageData],
+        [tableTireDesc],
     );
 
     const filteredRows = useMemo(() => {
@@ -117,7 +110,10 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
 
     const rowsPerPage =
         pageSize === "all" ? Math.max(filteredRows.length, 1) : pageSize;
-    const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredRows.length / rowsPerPage),
+    );
     const currentPage = Math.min(page, totalPages);
     const pageRows = filteredRows.slice(
         (currentPage - 1) * rowsPerPage,
@@ -145,7 +141,9 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
     };
 
     const stickyOffset = (key) => {
-        const fixedKeys = columns.slice(0, 4).map(({ key: columnKey }) => columnKey);
+        const fixedKeys = columns
+            .slice(0, 4)
+            .map(({ key: columnKey }) => columnKey);
         const index = fixedKeys.indexOf(key);
         if (index < 0) return undefined;
         return fixedKeys
@@ -159,13 +157,24 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
             );
     };
 
-    const cellStyle = (column) => {
+    const cellStyle = (column, isHeader = false) => {
         const left = stickyOffset(column.key);
+        const isFixed = left !== undefined;
+
         return {
             width: column.width,
             minWidth: column.width,
-            ...(left !== undefined
-                ? { left, position: "sticky", zIndex: 10 }
+            ...(isFixed || isHeader
+                ? {
+                      position: "sticky",
+                      ...(isFixed ? { left } : {}),
+                      ...(isHeader ? { top: 0 } : {}),
+                      // Urutan z-index:
+                      // Header + Fixed (pojok kiri atas) = 30
+                      // Header biasa (top only)          = 20
+                      // Body Fixed (left only)           = 10
+                      zIndex: isHeader ? (isFixed ? 30 : 20) : 10,
+                  }
                 : {}),
         };
     };
@@ -270,7 +279,9 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                             </button>
                             <button
                                 type="button"
-                                onClick={() => exportRows(filteredRows, shownColumns)}
+                                onClick={() =>
+                                    exportRows(filteredRows, shownColumns)
+                                }
                                 className="rounded-md border border-emerald-500 bg-gradient-to-r from-emerald-50 to-green-100 px-3 py-2 text-sm font-semibold text-emerald-800 shadow-sm transition hover:-translate-y-0.5 hover:from-emerald-100 hover:to-green-200 hover:shadow-md"
                             >
                                 <i className="fa-solid fa-file-excel mr-2 text-emerald-700" />
@@ -297,7 +308,7 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                     Tampilkan Kolom
                                     <i className="fa-solid fa-chevron-down ml-2 text-xs" />
                                 </summary>
-                                <div className="absolute right-0 z-20 mt-2 max-h-80 w-56 overflow-y-auto rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+                                <div className="absolute right-0 z-40 mt-2 max-h-80 w-56 overflow-y-auto rounded-md border border-slate-200 bg-white p-2 shadow-lg">
                                     {columns.map(({ key, label }) => (
                                         <label
                                             key={key}
@@ -310,7 +321,9 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                                     setVisibleColumns(
                                                         (current) => ({
                                                             ...current,
-                                                            [key]: !current[key],
+                                                            [key]: !current[
+                                                                key
+                                                            ],
                                                         }),
                                                     )
                                                 }
@@ -336,9 +349,7 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                 <option value={25}>25</option>
                                 <option value={50}>50</option>
                                 <option value={100}>100</option>
-                                <option value="all">
-                                    Semua data
-                                </option>
+                                <option value="all">Semua data</option>
                             </select>
                             data
                         </label>
@@ -359,19 +370,15 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
 
                     <div className="min-h-0 flex-1 overflow-auto">
                         <table className="w-full border-separate border-spacing-0 text-sm">
-                            <thead className="sticky top-0 z-20 bg-[#9ab0c6] text-slate-800">
+                            {/* <thead className="sticky top-0 z-10 bg-[#9ab0c6] text-slate-800"> */}
+                            <thead className="bg-[#9ab0c6] text-slate-800">
                                 <tr>
                                     {shownColumns.map((column) => (
                                         <th
                                             key={column.key}
                                             scope="col"
-                                            style={cellStyle(column)}
-                                            className={`border-b border-r border-slate-300 px-3 py-3 text-center font-bold uppercase ${
-                                                stickyOffset(column.key) !==
-                                                undefined
-                                                    ? "bg-[#9ab0c6]"
-                                                    : ""
-                                            }`}
+                                            style={cellStyle(column, true)}
+                                            className="border-b border-r border-slate-300 bg-[#9ab0c6] px-3 py-3 text-center font-bold uppercase"
                                         >
                                             <button
                                                 type="button"
@@ -421,7 +428,10 @@ export default function Index({ oneStageData = [], twoStageData = [] }) {
                                             {shownColumns.map((column) => (
                                                 <td
                                                     key={column.key}
-                                                    style={cellStyle(column)}
+                                                    style={cellStyle(
+                                                        column,
+                                                        false,
+                                                    )}
                                                     className={`border-b border-r border-slate-200 px-3 py-2 text-center whitespace-nowrap ${
                                                         selectedId === row.rowId
                                                             ? "bg-blue-100"

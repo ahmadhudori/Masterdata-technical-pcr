@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\OneStageTireDesc;
-use App\Models\TwoStageTireDesc;
+use App\Models\TableTireDesc;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -11,12 +10,11 @@ class TireDescController extends Controller
 {
     public function index()
 	{
-		$oneStageData = OneStageTireDesc::all();
-		$twoStageData = TwoStageTireDesc::all();
+		$tableTireDesc = TableTireDesc::all();
 		return Inertia::render('TireDescription/index', [
-			'oneStageData' => $oneStageData,
-			'twoStageData' => $twoStageData
+			'tableTireDesc' => $tableTireDesc,
 		]);
+
 	}
 
 	public function create()

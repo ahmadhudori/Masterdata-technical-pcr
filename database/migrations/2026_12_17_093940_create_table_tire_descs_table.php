@@ -11,19 +11,26 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('one_stage_tire_descs', function (Blueprint $table) {
+        Schema::create('table_tire_descs', function (Blueprint $table) {
             $table->id();
-			$table->string('code')->unique();
+            $table->string('code')->unique();
 			$table->string('status');
-			$table->string('machine');
+			$table->enum('machine', ['PCR_S', 'LTR_S']);
+			$table->enum('type_machine', ['One_Stage','Two_Stage']);
 			$table->string('size');
 			$table->string('pattern');
 			$table->string('load_index');
 			$table->string('e_reg');
 			$table->string('approval_number');
 			$table->string('mold_number');
+			$table->enum('type_status', ['Test','Regular']);
+			$table->string('pic_spec');
+			$table->string('pic_konstruksi');
+			$table->enum('size_status', ['Active','Inactive']);
+			$table->string('type_drum');
+			$table->text('keterangan');
             $table->timestamps();
-        });
+        }); 
     }
 
     /**
@@ -31,6 +38,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('one_stage_tire_descs');
+        Schema::dropIfExists('table_tire_descs');
     }
 };

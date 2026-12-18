@@ -21,21 +21,6 @@ export default function GuestLayout({ children }) {
                     💻
                 </button>
             </div>
-            {/* <div className="grid grid-cols-2"> */}
-            {/* left background */}
-            {/* <div className="relative hidden">
-                    <img src={`images/Baground1_Login.jpg`} alt="background1" className="w-full h-full object-cover" />
-                </div> */}
-
-            {/* right background */}
-            {/* <div className="flex min-h-screen flex-col items-center bg-gray-100 pt-6 sm:justify-center sm:pt-0 dark:bg-gray-900">
-                    <div className="mt-6 w-full overflow-hidden bg-white px-6 py-4 shadow-md sm:max-w-md sm:rounded-lg dark:bg-gray-800">
-                        {children}
-                    </div>
-                </div>
-
-
-            </div> */}
             <div className="grid h-screen overflow-hidden grid-cols-10">
                 {/* Kolom Kiri: Gambar Background 1 */}
                 <div className="relative col-span-10 h-full min-h-0 overflow-hidden lg:col-span-7 lg:block">
@@ -56,7 +41,7 @@ export default function GuestLayout({ children }) {
                     />
 
                     {/* Layer 2 (Depan): Form Login / Children */}
-                    <div className="relative z-10 w-full overflow-hidden rounded-lg bg-white/95 px-6 py-8 shadow-md backdrop-blur-sm sm:max-w-md dark:bg-opacity-10">
+                    <div className="relative z-10 w-full overflow-hidden rounded-lg bg-white/95 px-6 py-4 shadow-md backdrop-blur-sm sm:max-w-md dark:bg-opacity-10">
                         {children}
                     </div>
                 </div>
