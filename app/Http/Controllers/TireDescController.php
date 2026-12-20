@@ -22,53 +22,7 @@ class TireDescController extends Controller
 		$direction = $validated['direction'] ?? 'asc';
 		$perPage = (int) ($validated['per_page'] ?? 25);
 
-		// $oneStageQuery = DB::table('one_stage_tire_descs')
-		// 	->select([
-		// 		'id',
-		// 		'code',
-		// 		'status',
-		// 		'machine',
-		// 		'size',
-		// 		'pattern',
-		// 		'load_index',
-		// 		'e_reg',
-		// 		'approval_number',
-		// 		'mold_number',
-		// 		DB::raw('type_status AS tipe_status'),
-		// 		'size_status',
-		// 		'pic_spec',
-		// 		'pic_konstruksi',
-		// 		DB::raw('NULL AS tipe_drum'),
-		// 		'created_at',
-		// 		'updated_at',
-		// 		DB::raw("'One Stage' AS stage"),
-		// 	]);
-
-		// 	$twoStageQuery = DB::table('two_stage_tire_descs')
-		// 	->select([
-		// 		'id',
-		// 		'code',
-		// 		'status',
-		// 		'machine',
-		// 		'size',
-		// 		'pattern',
-		// 		'load_index',
-		// 		'e_reg',
-		// 		'approval_number',
-		// 		'mold_number',
-		// 		DB::raw('type_status AS tipe_status'),
-		// 		'size_status',
-		// 		'pic_spec',
-		// 		'pic_konstruksi',
-		// 		DB::raw('drum AS tipe_drum'),
-		// 		'created_at',
-		// 		'updated_at',
-		// 		DB::raw("'Two Stage' AS stage"),
-		// 	]);
-
-		// 	$unionQuery = $oneStageQuery->unionAll($twoStageQuery);
-
-		$tireDescriptions = DB::table('table_tire_descs')->select([
+		$query = DB::table('table_tire_descs')->select([
 				'id',
 				'code',
 				'status',
@@ -91,7 +45,6 @@ class TireDescController extends Controller
 				DB::raw("'Two Stage' AS stage"),
 		]);
 
-			$query = DB::query()->fromSub($tireDescriptions, 'tire_descriptions');
 
 			if ($search !== '') {
 				$searchableColumns = [
@@ -115,7 +68,7 @@ class TireDescController extends Controller
 				$query->where(function ($q) use ($searchableColumns, $search) {
 					foreach ($searchableColumns as $column) {
 						$q->orWhere(
-							$column, 'LIKE', "%{$search}%"
+							$column, 'LIKE', "{$search}%"
 						);
 					}
 				});

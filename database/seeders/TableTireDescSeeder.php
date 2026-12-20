@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\TableTireDesc;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -16,8 +15,8 @@ class TableTireDescSeeder extends Seeder
     {
         DB::connection()->disableQueryLog();
 
-		$totalRows = 500000;
-		$chunkSize = 500;
+		$totalRows = 2000000;
+		$chunkSize = 1000;
 		$now = now();
 
         $factory = TableTireDesc::factory();
@@ -32,7 +31,6 @@ class TableTireDescSeeder extends Seeder
             $attributes = $factory->definition();
 
             // Dijamin unik hingga 500.000 baris & lebih cepat daripada unique()->regexify()
-            $attributes['code'] = sprintf('SPC-%06d', $i);
             $attributes['created_at'] = $now;
             $attributes['updated_at'] = $now;
 
