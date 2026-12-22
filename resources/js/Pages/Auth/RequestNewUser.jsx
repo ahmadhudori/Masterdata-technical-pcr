@@ -99,7 +99,7 @@ export default function RequestNewUser({ roles }) {
                 <div className="mt-4">
                     <InputLabel value="Role" />
                     <Select2
-                        onChange={(e) => setData("role", e.value)}
+                        onChange={(e) => setData("role", e ? e.value : "")}
                         options={formattedRoles}
                         placeholder="Pilih Role..."
                         isMulti={false}
