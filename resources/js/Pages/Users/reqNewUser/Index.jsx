@@ -2,7 +2,7 @@ import Container from "@/Components/Container";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import hasAnyPermission from "@/Utils/Permissions";
 import { Link, usePage } from "@inertiajs/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function ReqNewUserList({ message }) {
     const { reqNewUsers } = usePage().props;

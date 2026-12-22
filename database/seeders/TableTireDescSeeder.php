@@ -14,23 +14,36 @@ class TableTireDescSeeder extends Seeder
      */
     public function run(): void
     {
+        DB::connection()->disableQueryLog();
 
-        $total = 10000;      // Total data yang diinginkan
-        $chunkSize = 100;   // Proses per 1.00 baris
+		$totalRows = 2000000;
+		$chunkSize = 25;
+		$now = now();
 
-        for ($i = 0; $i < $total; $i += $chunkSize) {
-            // make() hanya membuat array data tanpa menyimpan objek ke DB/Collection besar
-            $records = TableTireDesc::factory()
-                ->count($chunkSize)
-                ->make()
-                ->toArray();
+        $factory = TableTireDesc::factory();
+        $rows = [];
 
-            // Langsung insert batch ke database
-            DB::table('table_tire_descs')->insert($records);
-            
-            // Bersihkan variabel dari memori setiap selesai 1 batch
-            unset($records);
+        for ($i = 1; $i <= $totalRows; $i++) {
+            // Reset unique generator tiap awal chunk
+            if (($i - 1) % $chunkSize === 0) {
+                fake()->unique(true);
+            }
+
+            $attributes = $factory->definition();
+
+            $attributes['created_at'] = $now;
+            $attributes['updated_at'] = $now;
+
+            $rows[] = $attributes;
+
+            if (count($rows) === $chunkSize) {
+                DB::table('table_tire_descs')->insert($rows);
+                $rows = [];
+            }
         }
 
+        if ($rows !== []) {
+            DB::table('table_tire_descs')->insert($rows);
+        }
     }
 }

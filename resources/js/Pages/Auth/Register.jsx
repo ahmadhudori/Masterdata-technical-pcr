@@ -22,7 +22,15 @@ export default function Register() {
     }));
 
     const handleSelectedRoles = (selected) => {
-        const selectedValues = selected.map((option) => option.value);
+        if (!selected) {
+            setData("selectedRoles", []);
+            return;
+        }
+
+        const selectedValues = Array.isArray(selected)
+            ? selected.map((option) => option.value)
+            : [selected.value];
+
         setData("selectedRoles", selectedValues);
     };
 
@@ -132,7 +140,7 @@ export default function Register() {
                         onChange={handleSelectedRoles}
                         options={formattedRoles}
                         placeholder="Pilih Role..."
-                        isMulti={true}
+                        isMulti={false}
                     />
                     <InputError
                         message={errors.selectedRoles}

@@ -15,20 +15,20 @@ return new class extends Migration
             $table->id();
             $table->string('code')->unique();
 			$table->string('status');
-			$table->enum('machine', ['PCR_S', 'LTR_S']);
-			$table->enum('type_machine', ['One_Stage','Two_Stage']);
+			$table->enum('machine', ['PCR S', 'LTR S'])->nullable();
+			$table->enum('type_machine', ['One Stage', 'Two Stage'])->nullable();
 			$table->string('size');
 			$table->string('pattern');
 			$table->string('load_index');
 			$table->string('e_reg');
 			$table->string('approval_number');
 			$table->string('mold_number');
-			$table->enum('type_status', ['Test','Regular']);
+			$table->enum('type_status', ['Test', 'Regular']);
 			$table->string('pic_spec');
 			$table->string('pic_konstruksi');
-			$table->enum('size_status', ['Active','Inactive']);
-			$table->string('type_drum');
-			$table->text('keterangan');
+			$table->enum('size_status', ['Active', 'Inactive']);
+			$table->string('type_drum')->nullable();
+			$table->text('keterangan')->nullable();
             $table->timestamps();
         }); 
     }

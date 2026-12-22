@@ -1,6 +1,6 @@
 import hasAnyPermission from "@/Utils/Permissions";
 import { Link, usePage } from "@inertiajs/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // function to animate dropdowns
 function AnimatedDropdown({ open, children, className = "" }) {

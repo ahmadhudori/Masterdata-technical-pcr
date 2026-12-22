@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import { T107Contour, CompoundPreview } from "./SidewallCharts";
 import DashboardLayout from "@/Layouts/DashboardLayout";
