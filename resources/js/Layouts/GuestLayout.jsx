@@ -1,4 +1,6 @@
+import ApplicationLogo from "@/Components/ApplicationLogo";
 import useTheme from "@/Hooks/UseTheme";
+import { Link } from "@inertiajs/react";
 
 export default function GuestLayout({ children }) {
     const { theme, setTheme } = useTheme();
@@ -39,7 +41,7 @@ export default function GuestLayout({ children }) {
                     />
 
                     {/* Layer 2 (Depan): Form Login / Children */}
-                    <div className="relative z-10 w-full overflow-hidden rounded-lg bg-white/95 px-6 py-6 shadow-md backdrop-blur-sm sm:max-w-md dark:bg-opacity-10">
+                    <div className="relative z-10 w-full overflow-hidden rounded-lg bg-white/95 px-6 py-4 shadow-md backdrop-blur-sm sm:max-w-md dark:bg-opacity-10">
                         {children}
                     </div>
                 </div>

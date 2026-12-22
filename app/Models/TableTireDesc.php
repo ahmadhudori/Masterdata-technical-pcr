@@ -9,5 +9,4 @@ class TableTireDesc extends Model
 {
     /** @use HasFactory<\Database\Factories\TableTireDescFactory> */
     use HasFactory;
-
 }

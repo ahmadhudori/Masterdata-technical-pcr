@@ -24,6 +24,11 @@ export default function Select2({
                         boxShadow: "none !important", // Melumpuhkan garis bayangan bawaan plugin form Tailwind
                     },
                 }),
+                // Tambahkan ini agar menu portal selalu berada di paling atas
+                menuPortal: (base) => ({
+                    ...base,
+                    zIndex: 9999,
+                }),
             }}
             classNames={{
                 control: (state) =>
@@ -43,7 +48,7 @@ export default function Select2({
      dark:text-gray-300 m-0 p-0 bg-transparent`, // <-- Mematikan pseudo-element ::after
                 placeholder: () => "text-gray-400 dark:text-gray-500 ",
                 menu: () =>
-                    `mt-1 border rounded-md shadow-lg overflow-hidden
+                    `mt-1 z-50 border rounded-md shadow-lg overflow-hidden
            bg-white dark:bg-gray-900 
            border-gray-300 dark:border-gray-700`,
 

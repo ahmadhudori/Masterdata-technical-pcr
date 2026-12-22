@@ -15,7 +15,7 @@ class TableTireDescSeeder extends Seeder
     {
         DB::connection()->disableQueryLog();
 
-		$totalRows = 2000000;
+		$totalRows = 1000000;
 		$chunkSize = 1000;
 		$now = now();
 
@@ -30,7 +30,6 @@ class TableTireDescSeeder extends Seeder
 
             $attributes = $factory->definition();
 
-            // Dijamin unik hingga 500.000 baris & lebih cepat daripada unique()->regexify()
             $attributes['created_at'] = $now;
             $attributes['updated_at'] = $now;
 

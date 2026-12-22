@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\TireDescController;
 use App\Http\Controllers\UserController;
 // use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Redirect;
@@ -28,6 +29,9 @@ Route::group(['middleware' => ['auth', 'verified']], function () {
 	
 	Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 	Route::get('/Analytic', [DashboardController::class, 'index'])->name('Analytic');
+	
+	Route::get('/tire-description/export', [TireDescController::class, 'export'])
+    ->name('tire-description.export');
 
 	Route::get('/request-new-user-list', [UserController::class, 'reqNewUserList'])->name('request-new-users.list');
 	Route::patch('/request-new-user/{requestNewUser}', [UserController::class, 'reqNewUserApprove'])->name('req-new-user.approve');

@@ -145,10 +145,11 @@ class UserController extends Controller implements HasMiddleware
 
 		try {
 			$requestNewUser = ReqNewUser::create([
-				"name" => $request->name,
-				"email" => $request->email,
-				"role" => $request->role
-			]);
+                'name'     => $request->name,
+                'email'    => $request->email,
+                'role'     => $request->role,
+                'approved' => false,
+            ]);
 
 			$approved = ReqNewUser::where('approved', true)->count();
 			$pending = ReqNewUser::where('approved', false)->count();

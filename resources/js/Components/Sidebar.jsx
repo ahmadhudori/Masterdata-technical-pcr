@@ -1,6 +1,6 @@
 import hasAnyPermission from "@/Utils/Permissions";
 import { Link, usePage } from "@inertiajs/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // function to animate dropdowns
 function AnimatedDropdown({ open, children, className = "" }) {
@@ -34,20 +34,27 @@ export default function Sidebar({ open }) {
     const [openOrder, setOpenOrder] = useState(false);
     const [openMasterlist, setOpenMasterlist] = useState(false);
     const [requestNewUsers, setRequestNewUsers] = useState(
-        reqNewUsers.filter((req) => req.approved === 0).length,
+        () => (reqNewUsers || []).filter((req) => !req.approved).length,
     );
 
-    useEffect(() => {
-        window.Echo.channel("dashboard-users").listen(
-            ".approval.updated",
-            (event) => {
-                // console.log(event);
-                setRequestNewUsers(event.pending);
-            },
+   useEffect(() => {
+        setRequestNewUsers(
+            (reqNewUsers || []).filter((req) => !req.approved).length,
         );
+    }, [reqNewUsers]);
+
+    useEffect(() => {
+        if (!window.Echo) return;
+
+        const channel = window.Echo.channel("dashboard-users");
+        const handler = (event) => {
+            setRequestNewUsers(event.pending);
+        };
+
+        channel.listen(".approval.updated", handler);
 
         return () => {
-            window.Echo.leave("dashboard-users");
+            channel.stopListening(".approval.updated", handler);
         };
     }, []);
 
@@ -336,24 +343,24 @@ export default function Sidebar({ open }) {
                                                                 name: "Compound (Z)",
                                                                 route: "compound.index",
                                                             },
-                                                        ].map((item) => (
-                                                            <Link
-                                                                key={item.name}
-                                                                href={
-                                                                    auth.user
-                                                                        .roles[0]
-                                                                        .name ===
-                                                                    "Tech Spec"
-                                                                        ? route(
-                                                                              "tire-description.index",
-                                                                          )
-                                                                        : "#"
-                                                                }
-                                                                className="block rounded p-2 text-sm text-gray-300 hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•']"
-                                                            >
-                                                                {item.name}
-                                                            </Link>
-                                                        ))}
+                                                        ].map((item) => {
+                                                            const canAccess = auth.user?.roles?.[0]?.name === "Tech Spec";
+                                                            const hasRoute = canAccess && route().has(item.route);
+                                                            const targetHref = hasRoute ? route(item.route) : "#";
+                                                            const isActive = hasRoute && route().current(item.route);
+
+                                                            return (
+                                                                <Link
+                                                                    key={item.name}
+                                                                    href={targetHref}
+                                                                    className={`block rounded p-2 text-sm hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•'] ${
+                                                                        isActive ? "bg-gray-600 text-white font-semibold" : "text-gray-300"
+                                                                    }`}
+                                                                >
+                                                                    {item.name}
+                                                                </Link>
+                                                            );
+                                                        })}
                                                     </div>
                                                 </AnimatedDropdown>
                                             </div>

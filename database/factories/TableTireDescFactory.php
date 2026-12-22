@@ -18,7 +18,7 @@ class TableTireDescFactory extends Factory
     public function definition(): array
     {
         return [
-            "code" => $this->faker->unique()->regexify('[A-Z]{3}-[0-9]{6}'),
+            "code" => $this->faker->unique()->regexify('[A-Z0-9]{10}'),
 			"status" => $this->faker->randomElement(['TM1', 'TM2', 'TM3']),
 			"machine" => $this->faker->randomElement(['PCR S', 'LTR S']),
 			"type_machine" => $this->faker->randomElement(['One Stage', 'Two Stage']),

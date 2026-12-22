@@ -20,6 +20,7 @@ const columns = [
     { key: "type_drum", label: "TYPE DRUM", width: 140 },
     { key: "pic_spec", label: "PIC SPEC", width: 150 },
     { key: "pic_konstruksi", label: "PIC KONSTRUKSI", width: 170 },
+    { key: "keterangan", label: "KETERANGAN", width: 170 },
     { key: "created_at", label: "CREATE AT", width: 170 },
     { key: "updated_at", label: "UPDATE AT", width: 170 },
 ];
@@ -28,30 +29,20 @@ const initialColumnVisibility = Object.fromEntries(
     columns.map(({ key }) => [key, true]),
 );
 
-function exportRows(rows, visibleColumns) {
-    const escapeCell = (value) =>
-        `"${String(value ?? "").replaceAll('"', '""')}"`;
-    const csv = [
-        visibleColumns.map(({ label }) => escapeCell(label)).join(","),
-        ...rows.map((row) =>
-            visibleColumns.map(({ key }) => escapeCell(row[key])).join(","),
-        ),
-    ].join("\r\n");
-    const blob = new Blob(["\uFEFF", csv], {
-        type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "tire-description.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-}
-
 export default function Index({ tireData, filters = {} }) {
     const { auth } = usePage().props;
 
     const [search, setSearch] = useState(filters.search ?? "");
+    const handleExport = () => {
+        const params = new URLSearchParams({
+            search: search ?? "",
+            sort: sort.key,
+            direction: sort.direction,
+            columns: headerColumns.map(({ key }) => key).join(","),
+        });
+
+        window.location.href = `${route("tire-description.export")}?${params.toString()}`;
+    };
     const [selectedId, setSelectedId] = useState(null);
 
     const [pageSize, setPageSize] = useState(Number(filters.per_page ?? 10));
@@ -75,14 +66,33 @@ export default function Index({ tireData, filters = {} }) {
     }));
 
     // Informasi pagination dari Laravel
+    // Informasi pagination dari Laravel (mendukung paginate() maupun simplePaginate())
     const currentPage = tireData?.current_page ?? 1;
-    const totalPages = tireData?.last_page ?? 1;
-    const totalData = tireData?.total ?? 0;
+    const totalPages = tireData?.last_page ?? null;
+    const totalData = tireData?.total ?? null;
     const from = tireData?.from ?? 0;
     const to = tireData?.to ?? 0;
+    const hasPrevPage = Boolean(tireData?.prev_page_url) || currentPage > 1;
+    const hasNextPage =
+        Boolean(tireData?.next_page_url) ||
+        (totalPages !== null && currentPage < totalPages);
 
     // Kolom yang sedang ditampilkan
     const shownColumns = columns.filter(({ key }) => visibleColumns[key]);
+
+    // Jika semua di-uncheck (shownColumns.length === 0), header tetap menampilkan semua columns
+    const headerColumns = shownColumns.length > 0 ? shownColumns : columns;
+
+    // Status checkbox "Semua"
+    const allColumnsVisible = columns.every(({ key }) => visibleColumns[key]);
+
+    // Centang / uncheck semua kolom sekaligus
+    const toggleAllColumns = () => {
+        const nextValue = !allColumnsVisible;
+        setVisibleColumns(
+            Object.fromEntries(columns.map(({ key }) => [key, nextValue])),
+        );
+    };
 
     // Record yang dipilih pada halaman aktif
     const selectedRecord = rows.find((row) => row.rowId === selectedId) ?? null;
@@ -182,8 +192,10 @@ export default function Index({ tireData, filters = {} }) {
     };
 
     // Pindah halaman
+    // Pindah halaman
     const changePage = (newPage) => {
-        if (newPage < 1 || newPage > totalPages) return;
+        if (newPage < 1) return;
+        if (totalPages !== null && newPage > totalPages) return;
 
         visitIndex({ page: newPage });
     };
@@ -194,9 +206,12 @@ export default function Index({ tireData, filters = {} }) {
             .map(({ key: columnKey }) => columnKey);
         const index = fixedKeys.indexOf(key);
         if (index < 0) return undefined;
+
+        const isAllUnchecked = shownColumns.length === 0;
+
         return fixedKeys
             .slice(0, index)
-            .filter((columnKey) => visibleColumns[columnKey])
+            .filter((columnKey) => isAllUnchecked || visibleColumns[columnKey])
             .reduce(
                 (offset, columnKey) =>
                     offset +
@@ -205,13 +220,24 @@ export default function Index({ tireData, filters = {} }) {
             );
     };
 
-    const cellStyle = (column) => {
+    const cellStyle = (column, isHeader = false) => {
         const left = stickyOffset(column.key);
+        const isFixed = left !== undefined;
+
         return {
             width: column.width,
             minWidth: column.width,
-            ...(left !== undefined
-                ? { left, position: "sticky", zIndex: 10 }
+            ...(isFixed || isHeader
+                ? {
+                      position: "sticky",
+                      ...(isFixed ? { left } : {}),
+                      ...(isHeader ? { top: 0 } : {}),
+                      // Urutan z-index:
+                      // Header + Fixed (pojok kiri atas) = 30
+                      // Header biasa (top only)          = 20
+                      // Body Fixed (left only)           = 10
+                      zIndex: isHeader ? (isFixed ? 30 : 20) : 10,
+                  }
                 : {}),
         };
     };
@@ -316,7 +342,7 @@ export default function Index({ tireData, filters = {} }) {
                             </button>
                             <button
                                 type="button"
-                                onClick={() => exportRows(rows, shownColumns)}
+                                onClick={handleExport}
                                 className="rounded-md border border-emerald-500 bg-gradient-to-r from-emerald-50 to-green-100 px-3 py-2 text-sm font-semibold text-emerald-800 shadow-sm transition hover:-translate-y-0.5 hover:from-emerald-100 hover:to-green-200 hover:shadow-md"
                             >
                                 <i className="fa-solid fa-file-excel mr-2 text-emerald-700" />
@@ -344,6 +370,16 @@ export default function Index({ tireData, filters = {} }) {
                                     <i className="fa-solid fa-chevron-down ml-2 text-xs" />
                                 </summary>
                                 <div className="absolute right-0 z-40 mt-2 max-h-80 w-56 overflow-y-auto rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+                                    <label className="mb-1 flex cursor-pointer items-center gap-2 rounded border-b border-slate-200 px-2 py-1.5 text-sm font-semibold hover:bg-slate-100">
+                                        <input
+                                            type="checkbox"
+                                            checked={allColumnsVisible}
+                                            onChange={toggleAllColumns}
+                                            className="rounded border-slate-300 text-blue-600"
+                                        />
+                                        SEMUA
+                                    </label>
+
                                     {columns.map(({ key, label }) => (
                                         <label
                                             key={key}
@@ -403,19 +439,15 @@ export default function Index({ tireData, filters = {} }) {
 
                     <div className="min-h-0 flex-1 overflow-auto">
                         <table className="w-full border-separate border-spacing-0 text-sm">
-                            <thead className="sticky top-0 z-20 bg-[#9ab0c6] text-slate-800">
+                            {/* <thead className="sticky top-0 z-10 bg-[#9ab0c6] text-slate-800"> */}
+                            <thead className="bg-[#9ab0c6] text-slate-800">
                                 <tr>
-                                    {shownColumns.map((column) => (
+                                    {headerColumns.map((column) => (
                                         <th
                                             key={column.key}
                                             scope="col"
-                                            style={cellStyle(column)}
-                                            className={`border-b border-r border-slate-300 px-3 py-3 text-center font-bold uppercase ${
-                                                stickyOffset(column.key) !==
-                                                undefined
-                                                    ? "bg-[#9ab0c6]"
-                                                    : ""
-                                            }`}
+                                            style={cellStyle(column, true)}
+                                            className="border-b border-r border-slate-300 bg-[#9ab0c6] px-3 py-3 text-center font-bold uppercase"
                                         >
                                             <button
                                                 type="button"
@@ -442,7 +474,14 @@ export default function Index({ tireData, filters = {} }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {rows.length ? (
+                                {shownColumns.length === 0 ? (
+                                    <tr>
+                                        <td className="px-4 py-10 text-center text-slate-500">
+                                            Silakan pilih minimal satu kolom
+                                            pada menu Tampilkan Kolom.
+                                        </td>
+                                    </tr>
+                                ) : rows.length ? (
                                     rows.map((row) => (
                                         <tr
                                             key={row.rowId}
@@ -465,7 +504,10 @@ export default function Index({ tireData, filters = {} }) {
                                             {shownColumns.map((column) => (
                                                 <td
                                                     key={column.key}
-                                                    style={cellStyle(column)}
+                                                    style={cellStyle(
+                                                        column,
+                                                        false,
+                                                    )}
                                                     className={`border-b border-r border-slate-200 px-3 py-2 text-center whitespace-nowrap ${
                                                         selectedId === row.rowId
                                                             ? "bg-blue-100"
@@ -493,9 +535,11 @@ export default function Index({ tireData, filters = {} }) {
 
                     <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm">
                         <span className="text-slate-600">
-                            {totalData === 0
+                            {rows.length === 0
                                 ? "0 data"
-                                : `${from} - ${to} dari ${totalData} data`}
+                                : totalData !== null
+                                  ? `${from} - ${to} dari ${totalData.toLocaleString("id-ID")} data`
+                                  : `Menampilkan ${from} - ${to} data`}
                         </span>
 
                         <nav
@@ -505,20 +549,22 @@ export default function Index({ tireData, filters = {} }) {
                             <button
                                 type="button"
                                 onClick={() => changePage(currentPage - 1)}
-                                disabled={currentPage <= 1}
+                                disabled={!hasPrevPage}
                                 className="rounded border border-slate-300 px-3 py-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 Back
                             </button>
 
                             <span className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white">
-                                {currentPage} / {totalPages}
+                                {totalPages !== null
+                                    ? `Hal ${currentPage}/${totalPages}`
+                                    : `Hal ${currentPage}`}
                             </span>
 
                             <button
                                 type="button"
                                 onClick={() => changePage(currentPage + 1)}
-                                disabled={currentPage >= totalPages}
+                                disabled={!hasNextPage}
                                 className="rounded border border-slate-300 px-3 py-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 Next
