@@ -6,11 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class ReqNewUser extends Model
 {
-	protected $table = 'req_new_users';
+    protected $table = 'req_new_users';
+
     protected $fillable = [
-		'name',
-		'email',
-		'role',
-		'approved'
-	];
+        'name',
+        'email',
+        'role',
+        'approved',
+    ];
+
+    protected $casts = [
+        'approved' => 'boolean',
+    ];
 }

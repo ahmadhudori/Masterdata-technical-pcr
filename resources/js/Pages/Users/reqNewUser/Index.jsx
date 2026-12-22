@@ -1,7 +1,7 @@
 import Container from "@/Components/Container";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import hasAnyPermission from "@/Utils/Permissions";
-import { Link, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 
 export default function ReqNewUserList({ message }) {
@@ -10,9 +10,28 @@ export default function ReqNewUserList({ message }) {
     const [searchTerm, setSearchTerm] = useState("");
     const [keyword, setKeyword] = useState("");
 
-    useEffect(() => {
+  useEffect(() => {
         setNewUsers(reqNewUsers);
     }, [reqNewUsers]);
+
+    useEffect(() => {
+        if (!window.Echo) return;
+
+        const channel = window.Echo.channel("dashboard-users");
+        const handler = () => {
+            router.reload({
+                only: ["reqNewUsers"],
+                preserveScroll: true,
+                preserveState: true,
+            });
+        };
+
+        channel.listen(".approval.updated", handler);
+
+        return () => {
+            channel.stopListening(".approval.updated", handler);
+        };
+    }, []);
 
     const search = (e) => {
         e.preventDefault();

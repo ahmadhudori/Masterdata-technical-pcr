@@ -28,6 +28,10 @@ class TwoStageTireDescFactory extends Factory
 			"approval_number" => $this->faker->word(),
 			"mold_number" => $this->faker->word(),
 			"drum" => $this->faker->word(),
+            "pic_konstruksi" => $this->faker->word(),
+            "type_status" => fake()->randomElement(['Regular','Test']),
+            "size_status" => fake()->randomElement(['Inactive','Active']),
+            "pic_spec" => $this->faker->word(),
         ];
     }
 }
