@@ -20,7 +20,7 @@ function AnimatedDropdown({ open, children, className = "" }) {
 }
 
 export default function Sidebar({ open }) {
-    const { auth, reqNewUsers } = usePage().props;
+    const { auth, reqNewUsers, pendingReqNewUsersCount } = usePage().props;
     const [openDropdown, setOpenDropdown] = useState(false);
     const [openDropdownMaster, setOpenDropdownMaster] = useState(false);
     const [openMasterspec, setOpenMasterspec] = useState(false);
@@ -33,15 +33,19 @@ export default function Sidebar({ open }) {
     const [openPrintWipCuring, setOpenPrintWipCuring] = useState(false);
     const [openOrder, setOpenOrder] = useState(false);
     const [openMasterlist, setOpenMasterlist] = useState(false);
-    const [requestNewUsers, setRequestNewUsers] = useState(
-        () => (reqNewUsers || []).filter((req) => !req.approved).length,
+    const [requestNewUsers, setRequestNewUsers] = useState(() =>
+        typeof pendingReqNewUsersCount === "number"
+            ? pendingReqNewUsersCount
+            : (reqNewUsers || []).filter((req) => !req.approved).length,
     );
 
-   useEffect(() => {
+    useEffect(() => {
         setRequestNewUsers(
-            (reqNewUsers || []).filter((req) => !req.approved).length,
+            typeof pendingReqNewUsersCount === "number"
+                ? pendingReqNewUsersCount
+                : (reqNewUsers || []).filter((req) => !req.approved).length,
         );
-    }, [reqNewUsers]);
+    }, [pendingReqNewUsersCount, reqNewUsers]);
 
     useEffect(() => {
         if (!window.Echo) return;

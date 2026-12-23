@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // KOMPONEN REUSABLE: ExcelFilterHeader
 // ============================================================================
 // Header kolom tabel dengan fitur Sort & Checkbox Filter persis seperti Excel.
-// Dapat digunakan ulang di halaman Compound (Z), Tire Description, dll.
+// Mendukung sticky header (freeze) saat tabel di-scroll vertikal.
 
 const BLANK_TOKEN = "__BLANK__";
 
@@ -19,6 +19,7 @@ export default function ExcelFilterHeader({
     colKey,
     align = "left",
     isNumeric = false,
+    sticky = true,
     uniqueValues = [],
     activeFilter = null,
     sortConfig = null,
@@ -75,11 +76,10 @@ export default function ExcelFilterHeader({
             const popupW = 248;
             const maxLeft = Math.max(8, window.innerWidth - popupW - 12);
             const left = Math.min(Math.max(8, rect.left), maxLeft);
-            const top = Math.min(rect.bottom + 4, window.innerHeight - 340);
+            const top = Math.min(rect.bottom + 4, window.innerHeight - 360);
             setPopupPos({ top: Math.max(8, top), left });
         }
 
-        // Inisialisasi centang: jika belum difilter, centang semua opsi
         setSearchText("");
         setDraftSelected(new Set(isFiltered ? activeFilter : normalizedOptions));
         setOpen(true);
@@ -130,7 +130,7 @@ export default function ExcelFilterHeader({
         });
     };
 
-   /** Menerapkan pilihan filter ke tabel induk (mengikuti perilaku Excel saat kotak cari terisi) */
+    /** Menerapkan pilihan filter ke tabel induk (mengikuti perilaku Excel saat kotak cari terisi) */
     const handleConfirmFilter = () => {
         const hasSearch = searchText.trim() !== "";
         const effectiveSelected = hasSearch
@@ -151,16 +151,19 @@ export default function ExcelFilterHeader({
         setOpen(false);
     };
 
-    /** Mengurutkan kolom (asc / desc) lalu menutup popup */
+    /** Mengurutkan kolom (asc / desc / null untuk default) lalu menutup popup */
     const handleSelectSort = (dir) => {
         onSort(colKey, dir);
         setOpen(false);
     };
 
     const justifyCls = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-between";
+    const positionCls = sticky ? "sticky top-0 z-10" : "relative";
 
     return (
-        <th className={`relative select-none border border-slate-300 dark:border-gray-600 px-2.5 py-2 text-xs font-bold ${className}`}>
+        <th
+            className={`${positionCls} select-none bg-slate-200 dark:bg-gray-700 border-b border-r border-slate-300 dark:border-gray-600 px-2.5 py-2 text-xs font-bold whitespace-nowrap ${className}`}
+        >
             <div className={`flex items-center gap-1.5 ${justifyCls}`}>
                 <span className="truncate">{label}</span>
 
@@ -172,10 +175,10 @@ export default function ExcelFilterHeader({
                     className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded transition shrink-0 ${
                         isFiltered || isSorted
                             ? "bg-blue-600 text-white shadow-sm"
-                            : "text-slate-700 dark:text-gray-200 hover:bg-slate-300/70 dark:hover:bg-gray-600"
+                            : "text-slate-700 dark:text-gray-200 hover:bg-slate-300/80 dark:hover:bg-gray-600"
                     }`}
                 >
-                    {/* Ikon panah urutan bila kolom sedang disort */}
+                    {/* Panah urutan hanya tampil jika kolom sedang aktif di-sort */}
                     {sortDir === "asc" && <span className="text-[9px] leading-none">▲</span>}
                     {sortDir === "desc" && <span className="text-[9px] leading-none">▼</span>}
 
@@ -195,7 +198,7 @@ export default function ExcelFilterHeader({
                 <div
                     ref={popupRef}
                     style={{ top: `${popupPos.top}px`, left: `${popupPos.left}px` }}
-                    className="fixed z-50 w-[248px] bg-white dark:bg-gray-800 border border-slate-300 dark:border-gray-600 rounded-lg shadow-xl text-left font-normal text-slate-800 dark:text-gray-100 p-2.5 space-y-2"
+                    className="fixed z-50 w-[248px] bg-white dark:bg-gray-800 border border-slate-300 dark:border-gray-600 rounded-lg shadow-xl text-left font-normal text-slate-800 dark:text-gray-100 p-2.5 space-y-2 whitespace-normal"
                 >
                     {/* Tombol Sort A-Z / Z-A */}
                     <div className="space-y-1 border-b border-slate-200 dark:border-gray-700 pb-2">
@@ -223,6 +226,15 @@ export default function ExcelFilterHeader({
                             <span>{isNumeric ? "Sort Terbesar → Terkecil" : "Sort Z → A"}</span>
                             <span className="text-[10px]">▼</span>
                         </button>
+                        {isSorted && (
+                            <button
+                                type="button"
+                                onClick={() => handleSelectSort(null)}
+                                className="w-full text-left px-2 py-1 text-[11px] text-slate-500 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-gray-700 rounded"
+                            >
+                                Kembalikan urutan default
+                            </button>
+                        )}
                     </div>
 
                     {/* Input cari nilai di dalam daftar checklist */}
