@@ -1,601 +1,311 @@
 import Container from "@/Components/Container";
-import DateTimeFlatpickr from "@/Components/DateTimeFlatpickr";
-import InputError from "@/Components/InputError";
-import Modal from "@/Components/Modal";
 import DashboardLayout from "@/Layouts/DashboardLayout";
-import { useForm, usePage } from "@inertiajs/react";
+import { Link, useForm, usePage } from "@inertiajs/react";
 import Swal from "sweetalert2";
+
+const fieldGroups = [
+    [
+        {
+            key: "code",
+            label: "CODE",
+            required: true,
+            placeholder: "Masukkan code",
+        },
+        {
+            key: "status",
+            label: "STATUS",
+            required: true,
+            placeholder: "Contoh: TM1",
+        },
+        {
+            key: "machine",
+            label: "MACHINE",
+            type: "select",
+            options: ["PCR S", "LTR S"],
+        },
+        {
+            key: "type_machine",
+            label: "TYPE MACHINE",
+            type: "select",
+            required: true,
+            options: ["One Stage", "Two Stage"],
+        },
+        {
+            key: "size",
+            label: "SIZE",
+            required: true,
+            placeholder: "Masukkan size",
+        },
+        {
+            key: "pattern",
+            label: "PATTERN",
+            required: true,
+            placeholder: "Masukkan pattern",
+        },
+        {
+            key: "load_index",
+            label: "LOAD INDEX",
+            required: true,
+            placeholder: "Masukkan load index",
+        },
+        {
+            key: "e_reg",
+            label: "E REG",
+            required: true,
+            placeholder: "Masukkan E Reg",
+        },
+    ],
+    [
+        {
+            key: "approval_number",
+            label: "APPROVAL NUMBER",
+            required: true,
+            placeholder: "Masukkan approval number",
+        },
+        {
+            key: "mold_number",
+            label: "MOLD NUMBER",
+            required: true,
+            placeholder: "Masukkan mold number",
+        },
+        {
+            key: "type_status",
+            label: "TYPE STATUS",
+            type: "select",
+            required: true,
+            options: ["Test", "Regular"],
+        },
+        {
+            key: "size_status",
+            label: "SIZE STATUS",
+            type: "select",
+            required: true,
+            options: ["Active", "Inactive"],
+        },
+        {
+            key: "type_drum",
+            label: "TYPE DRUM",
+            type: "select",
+            options: ["Tebal", "Tipis"],
+        },
+        {
+            key: "pic_spec",
+            label: "PIC SPEC",
+            required: true,
+            placeholder: "Masukkan PIC spec",
+        },
+        {
+            key: "pic_konstruksi",
+            label: "PIC KONSTRUKSI",
+            required: true,
+            placeholder: "Masukkan PIC konstruksi",
+        },
+        {
+            key: "keterangan",
+            label: "KETERANGAN",
+            type: "textarea",
+            placeholder: "Tambahkan keterangan (opsional)",
+        },
+    ],
+];
+
+const initialData = Object.fromEntries(
+    fieldGroups.flat().map(({ key }) => [key, ""]),
+);
 
 export default function AddFormTireDesc() {
     const { auth } = usePage().props;
+    const { data, setData, post, processing, errors } = useForm({
+        ...initialData,
+        pic_spec: auth?.user?.name ?? "",
+    });
+
+    const handleChange = (key, value) => {
+        if (key === "type_machine" && value !== "Two Stage") {
+            setData((prev) => ({
+                ...prev,
+                type_machine: value,
+                type_drum: "",
+            }));
+            return;
+        }
+        setData(key, value);
+    };
+
+    const submit = (event) => {
+        event.preventDefault();
+        post(route("tire-description.store"), {
+            preserveScroll: true,
+            onSuccess: () =>
+                Swal.fire({
+                    icon: "success",
+                    title: "Berhasil disimpan",
+                    text: "Data Tire Description telah ditambahkan.",
+                    timer: 1400,
+                    showConfirmButton: false,
+                }),
+        });
+    };
 
     return (
-        <>
-            <DashboardLayout>
-                <Container>
-                    <div className="p-6 bg-gray-800 flex flex-col justify-stretch items-center text-white h-[88vh]">
-                                        <h1 className="text-xl font-semibold mb-4">
-                                            Form Tire Description - {auth.user.roles[0].name}
-                                        </h1>
-                                        <form className="h-full w-full flex flex-col justify-between">
-                                            <div>
-                                                <div className="grid grid-cols-2 gap-10 mb-6">
-                                                    {/* Code */}
-                                                    <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                        <label
-                                                            htmlFor="code"
-                                                            className="text-white font-semibold"
-                                                        >
-                                                            Code
-                                                        </label>
-                                                        <input
-                                                            type="text"
-                                                            name="code"
-                                                            id="code"
-                                                            className="input"
-                                                            // value={data.code}
-                                                            // onChange={(e) =>
-                                                            //     setData("code", e.target.value)
-                                                            // }
-                                                        />
-                                                        {/* <InputError message={errors.code} /> */}
-                                                    </div>
-                                                    
-                                                    {/* Status */}
-                                                    <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                        <label
-                                                            htmlFor="status"
-                                                            className="text-white font-semibold"
-                                                        >
-                                                            Status
-                                                        </label>
-                                                        <input
-                                                            id="status"
-                                                            name="status"
-                                                            type="text"
-                                                            className="input"
-                                                            // value={data.status}
-                                                            // onChange={(e) =>
-                                                            //     setData("status", e.target.value)
-                                                            // }
-                                                        />
-                                                        {/* <InputError message={errors.status} /> */}
-                                                    </div>
-                                                </div>
-                                                
-                                                {/* Pattern */}
-                                                <div className="w-full grid grid-cols-[180px_1fr] items-center gap-4 mb-6"> 
-                                                    <label
-                                                        htmlFor="pattern"
-                                                        className="text-white font-semibold"
-                                                    >
-                                                        Pattern
-                                                    </label>
-                                                    <select
-                                                        name="pattern"
-                                                        id="pattern"
-                                                        className="input"
-                                                        // value={data.pattern}
-                                                        // onChange={(e) =>
-                                                        //     setData("pattern", e.target.value)
-                                                        // }
-                                                    >
-                                                        <option value="">Select Pattern</option>
-                                                        <option value="ADVENTURO AT3">
-                                                            ADVENTURO AT3
-                                                        </option>
-                                                        <option value="ADVENTURO ATX">
-                                                            ADVENTURO ATX
-                                                        </option>
-                                                        <option value="ADVENTURO HT">
-                                                            ADVENTURO HT
-                                                        </option>
-                                                        <option value="ALL SEASON H/T">
-                                                            ALL SEASON H/T
-                                                        </option>
-                                                        <option value="ALL TERRAIN">
-                                                            ALL TERRAIN
-                                                        </option>
-                                                        <option value="BFGOODRICH ADVANTAGE">
-                                                            BFGOODRICH ADVANTAGE
-                                                        </option>
-                                                        <option value="CLASSIRO 75">
-                                                            CLASSIRO 75
-                                                        </option>
-                                                        <option value="CHAMPIRO BTX PLUS">
-                                                            CHAMPIRO BTX PLUS
-                                                        </option>
-                                                        <option value="CHAMPIRO BTX PRO">
-                                                            CHAMPIRO BTX PRO
-                                                        </option>
-                                                        <option value="CHAMPIRO ECO">
-                                                            CHAMPIRO ECO
-                                                        </option>
-                                                        <option value="CHAMPIRO HPY EV">
-                                                            CHAMPIRO HPY EV
-                                                        </option>
-                                                        <option value="CHAMPIRO GTX PRO">
-                                                            CHAMPIRO GTX PRO
-                                                        </option>
-                                                        <option value="CHAMPIRO GTX PRO2">
-                                                            CHAMPIRO GTX PRO2
-                                                        </option>
-                                                        <option value="CHAMPIRO HPY">
-                                                            CHAMPIRO HPY
-                                                        </option>
-                                                        <option value="SAVERO M/T PRO">
-                                                            SAVERO M/T PRO
-                                                        </option>
-                                                        <option value="CHAMPIRO LUXE">
-                                                            CHAMPIRO LUXE
-                                                        </option>
-                                                        <option value="CHAMPIRO SX2">
-                                                            CHAMPIRO SX2
-                                                        </option>
-                                                        <option value="CHAMPIRO SX-R">
-                                                            CHAMPIRO SX-R
-                                                        </option>
-                                                        <option value="CHAMPIRO TOURING A/S">
-                                                            CHAMPIRO TOURING A/S
-                                                        </option>
-                                                        <option value="CHAMPIRO UHP AS">
-                                                            CHAMPIRO UHP AS
-                                                        </option>
-                                                        <option value="CHAMPIRO ULTIMATE">
-                                                            CHAMPIRO ULTIMATE
-                                                        </option>
-                                                        <option value="CLASSIRO">
-                                                            CLASSIRO
-                                                        </option>
-                                                        <option value="CONFIDENCE ALL SEASON">
-                                                            CONFIDENCE ALL SEASON
-                                                        </option>
-                                                        <option value="DAT1">DAT1</option>
-                                                        <option value="DEXTERO DAT1">
-                                                            DEXTERO DAT1
-                                                        </option>
-                                                        <option value="DHT2">DHT2</option>
-                                                        <option value="FE2 EVO">FE2 EVO</option>
-                                                        <option value="GitiComfort 225v1">
-                                                            GitiComfort 225v1
-                                                        </option>
-                                                        <option value="GitiComfort F50">
-                                                            GitiComfort F50
-                                                        </option>
-                                                        <option value="GitiComfort F50s">
-                                                            GitiComfort F50s
-                                                        </option>
-                                                        <option value="GitiComfort T29">
-                                                            GitiComfort T29
-                                                        </option>
-                                                        <option value="GitiCompete GTR2">
-                                                            GitiCompete GTR2
-                                                        </option>
-                                                        <option value="GitiControl P10">
-                                                            GitiControl P10
-                                                        </option>
-                                                        <option value="GitiSport S2">
-                                                            GitiSport S2
-                                                        </option>
-                                                        <option value="GitiSynergy H2">
-                                                            GitiSynergy H2
-                                                        </option>
-                                                        <option value="GitiSynergy H2+">
-                                                            GitiSynergy H2+
-                                                        </option>
-                                                        <option value="GitiSynergy H3">
-                                                            GitiSynergy H3
-                                                        </option>
-                                                        <option value="GitiXcursion RT">
-                                                            GitiXcursion RT
-                                                        </option>
-                                                        <option value="GitiXross HT71">
-                                                            GitiXross HT71
-                                                        </option>
-                                                        <option value="KLEBER DYNAXER HP4">
-                                                            KLEBER DYNAXER HP4
-                                                        </option>
-                                                        <option value="MAXMILER CX">
-                                                            MAXMILER CX
-                                                        </option>
-                                                        <option value="MAXMILER PRO">
-                                                            MAXMILER PRO
-                                                        </option>
-                                                        <option value="MAXMILER TR01">
-                                                            MAXMILER TR01
-                                                        </option>
-                                                        <option value="MAXMILER TR88">
-                                                            MAXMILER TR88
-                                                        </option>
-                                                        <option value="MAXMILER TR99">
-                                                            MAXMILER TR99
-                                                        </option>
-                                                        <option value="MAXTOUR ALL Season">
-                                                            MAXTOUR ALL Season
-                                                        </option>
-                                                        <option value="MAXTOUR LX">
-                                                            MAXTOUR LX
-                                                        </option>
-                                                        <option value="PS890 TOURING">
-                                                            PS890 TOURING
-                                                        </option>
-                                                        <option value="PV610">PV610</option>
-                                                        <option value="RIKEN RAPTOR HR">
-                                                            RIKEN RAPTOR HR
-                                                        </option>
-                                                        <option value="RIKEN RAPTOR VR">
-                                                            RIKEN RAPTOR VR
-                                                        </option>
-                                                        <option value="RIKEN RAPTOR ZR A/S">
-                                                            RIKEN RAPTOR ZR A/S
-                                                        </option>
-                                                        <option value="SAVERO">SAVERO</option>
-                                                        <option value="SAVERO A/T">
-                                                            SAVERO A/T
-                                                        </option>
-                                                        <option value="SAVERO A/T PLUS">
-                                                            SAVERO A/T PLUS
-                                                        </option>
-                                                        <option value="CHAMPIRO ECOTEC">
-                                                            CHAMPIRO ECOTEC
-                                                        </option>
-                                                        <option value="SAVERO AT PRO-X">
-                                                            SAVERO AT PRO-X
-                                                        </option>
-                                                        <option value="SAVERO HT2">
-                                                            SAVERO HT2
-                                                        </option>
-                                                        <option value="SAVERO KOMODO M/T PLUS">
-                                                            SAVERO KOMODO M/T PLUS
-                                                        </option>
-                                                        <option value="SAVERO M/T">
-                                                            SAVERO M/T
-                                                        </option>
-                                                        <option value="SAVERO A/T PRO">
-                                                            SAVERO A/T PRO
-                                                        </option>
-                                                        <option value="SAVERO SUV">
-                                                            SAVERO SUV
-                                                        </option>
-                                                        <option value="TERRAIN ATTACK A/T A">
-                                                            TERRAIN ATTACK A/T A
-                                                        </option>
-                                                        <option value="TERRAIN ATTACK M/T A">
-                                                            TERRAIN ATTACK M/T A
-                                                        </option>
-                                                        <option value="TERRAIN PRO A/T P">
-                                                            TERRAIN PRO A/T P
-                                                        </option>
-                                                        <option value="TOURING DHT1">
-                                                            TOURING DHT1
-                                                        </option>
-                                                        <option value="TOURING DTR1 ECO">
-                                                            TOURING DTR1 ECO
-                                                        </option>
-                                                        <option value="TOURING VP PLUS">
-                                                            TOURING VP PLUS
-                                                        </option>
-                                                        <option value="UNIROYAL POWER PAW A/S">
-                                                            UNIROYAL POWER PAW A/S
-                                                        </option>
-                                                        <option value="UNIROYAL TIGER PAW TOURING A/S">
-                                                            UNIROYAL TIGER PAW TOURING A/S
-                                                        </option>
-                                                        <option value="VALERA ALL SEASON">
-                                                            VALERA ALL SEASON
-                                                        </option>
-                                                        <option value="VALERA AT">
-                                                            VALERA AT
-                                                        </option>
-                                                        <option value="VALERA HT">
-                                                            VALERA HT
-                                                        </option>
-                                                        <option value="VALERA Sport AS">
-                                                            VALERA Sport AS
-                                                        </option>
-                                                    </select>
-                                                    {/* <InputError message={errors.pattern} /> */}
-                                                </div>
+        <DashboardLayout>
+            <Container>
+                <section className="flex h-[calc(100vh-7rem)] min-h-[520px] flex-col overflow-hidden rounded-lg border border-slate-300 bg-white text-slate-800 shadow-sm">
+                    <header className="shrink-0 border-b border-slate-200 bg-gradient-to-r from-slate-800 via-slate-700 to-blue-900 px-6 py-4 text-white">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-200">
+                                    MasterSpec
+                                </p>
+                                <h1 className="mt-1 text-2xl font-bold">
+                                    Add Tire Description
+                                </h1>
+                                <p className="mt-1 text-sm text-slate-300">
+                                    Lengkapi data sesuai kolom pada daftar Tire
+                                    Description.
+                                </p>
+                            </div>
+                            <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium">
+                                {auth?.user?.roles?.[0]?.name ?? "Tech Spec"}
+                            </span>
+                        </div>
+                    </header>
 
-                                                <div className="grid grid-cols-2 gap-10 mb-6">
-                        
-                                                    {/* LEFT */}
-                                                    <div className="space-y-4">
-                        
-                        
-                                                        {/* RIM */}
-                                                        <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                            <label
-                                                                htmlFor="RIM"
-                                                                className="text-white font-semibold"
-                                                            >
-                                                                RIM
-                                                            </label>
-                                                            <select
-                                                                name="RIM"
-                                                                id="RIM"
-                                                                className="input"
-                                                                // value={data.RIM}
-                                                                // onChange={(e) =>
-                                                                //     setData(
-                                                                //         "RIM",
-                                                                //         e.target.value,
-                                                                //     )
-                                                                // }
-                                                            >
-                                                                <option value="">
-                                                                    Select RIM
-                                                                </option>
-                                                                <option value="2P2S+1JF-COS">
-                                                                    2P2S+1JF-COS
-                                                                </option>
-                                                                <option value="2P2S+JEJF-COS">
-                                                                    2P2S+JEJF-COS
-                                                                </option>
-                                                                <option value="2P2S+2JF-COS">
-                                                                    2P2S+2JF-COS
-                                                                </option>
-                                                                <option value="2P2S+2JF-SOC">
-                                                                    2P2S+2JF-SOC
-                                                                </option>
-                                                                <option value="1P2S+JEJF-COS">
-                                                                    1P2S+JEJF-COS
-                                                                </option>
-                                                                <option value="1P2S+1JF-COS">
-                                                                    1P2S+1JF-COS
-                                                                </option>
-                                                                <option value="3P2S+JEJF-COS">
-                                                                    3P2S+JEJF-COS
-                                                                </option>
-                                                                <option value="1P2S+2JF-COS">
-                                                                    1P2S+2JF-COS
-                                                                </option>
-                                                                <option value="1R2S+JEJF-COS">
-                                                                    1R2S+JEJF-COS
-                                                                </option>
-                                                                <option value="2R2S+2JF-COS">
-                                                                    2R2S+2JF-COS
-                                                                </option>
-                                                                <option value="1P2S+2JF-SOC">
-                                                                    1P2S+2JF-SOC
-                                                                </option>
-                                                                <option value="1P2S-COS">
-                                                                    1P2S-COS
-                                                                </option>
-                                                                <option value="1R2S+2JF-COS">
-                                                                    1R2S+2JF-COS
-                                                                </option>
-                                                                <option value="2R2S+JEJF-COS">
-                                                                    2R2S+JEJF-COS
-                                                                </option>
-                                                                <option value="2P2S-COS">
-                                                                    2P2S-COS
-                                                                </option>
-                                                                <option value="3P2S+2JF-COS">
-                                                                    3P2S+2JF-COS
-                                                                </option>
-                                                                <option value="3P2S+1JF-COS">
-                                                                    3P2S+1JF-COS
-                                                                </option>
-                                                                <option value="2P2S+2NE-COS">
-                                                                    2P2S+2NE-COS
-                                                                </option>
-                                                                <option value="1R2S+2JF-SOC">
-                                                                    1R2S+2JF-SOC
-                                                                </option>
-                                                                <option value="2R2S+JEJF-SOC">
-                                                                    2R2S+JEJF-SOC
-                                                                </option>
-                                                                <option value="2R2S+2JF-SOC">
-                                                                    2R2S+2JF-SOC
-                                                                </option>
-                                                                <option value="2R2S+JE2JF-COS">
-                                                                    2R2S+JE2JF-COS
-                                                                </option>
-                                                                <option value="2P2S+1NF-COS">
-                                                                    2P2S+1NF-COS
-                                                                </option>
-                                                                <option value="2P2S+JEJF-SOC">
-                                                                    2P2S+JEJF-SOC
-                                                                </option>
-                                                                <option value="1P2S+1NF-COS">
-                                                                    1P2S+1NF-COS
-                                                                </option>
-                                                                <option value="1P2S+2NF-COS">
-                                                                    1P2S+2NF-COS
-                                                                </option>
-                                                                <option value="1P2S+JEJF-SOC">
-                                                                    1P2S+JEJF-SOC
-                                                                </option>
-                                                                <option value="2P2S+1JF-COS">
-                                                                    2P2S+1JF-COS
-                                                                </option>
-                                                                <option value="2P2S+JEJF-COS">
-                                                                    2P2S+JEJF-COS
-                                                                </option>
-                                                                <option value="2P2S+2JF-COS">
-                                                                    2P2S+2JF-COS
-                                                                </option>
-                                                                <option value="2P2S+2JF-SOC">
-                                                                    2P2S+2JF-SOC
-                                                                </option>
-                                                                <option value="1P2S+JEJF-COS">
-                                                                    1P2S+JEJF-COS
-                                                                </option>
-                                                                <option value="1R2S+JEJF-COS">
-                                                                    1R2S+JEJF-COS
-                                                                </option>
-                                                                <option value="2R2S+2JF-COS">
-                                                                    2R2S+2JF-COS
-                                                                </option>
-                                                                <option value="3R2S+1JF-COS">
-                                                                    3R2S+1JF-COS
-                                                                </option>
-                                                                <option value="1P2S+1NE-COS">
-                                                                    1P2S+1NE-COS
-                                                                </option>
-                                                                <option value="2P2S+2NF-COS">
-                                                                    2P2S+2NF-COS
-                                                                </option>
-                                                                <option value="1P２S+1NE1NF-COS">
-                                                                    1P２S+1NE1NF-COS
-                                                                </option>
-                                                                <option value="２P２S+1NE-COS">
-                                                                    ２P２S+1NE-COS
-                                                                </option>
-                                                                <option value="１R２S+1JF-COS">
-                                                                    １R２S+1JF-COS
-                                                                </option>
-                                                                <option value="２P２S+1NE1NF-COS">
-                                                                    ２P２S+1NE1NF-COS
-                                                                </option>
-                                                                <option value="１P２S+２NE-COS">
-                                                                    １P２S+２NE-COS
-                                                                </option>
-                                                                <option value="２P３S+１NF-COS">
-                                                                    ２P３S+１NF-COS
-                                                                </option>
-                                                                <option value="１P２S+１JE-COS">
-                                                                    １P２S+１JE-COS
-                                                                </option>
-                                                                <option value="2P2S+2JE-COS">
-                                                                    2P2S+2JE-COS
-                                                                </option>
-                                                                <option value="2P2S+1JFT-COS">
-                                                                    2P2S+1JFT-COS
-                                                                </option>
-                                                            </select>
-                                                            {/* <InputError message={errors.konstruksi} /> */}
-                                                        </div>
-                        
-                                                        {/* Mold Number */}
-                                                        <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                            <label
-                                                                htmlFor="Mold_Number"
-                                                                className="text-white font-semibold"
-                                                            >
-                                                                Mold Number
-                                                            </label>
-                                                            <input
-                                                                id="Mold_Number"
-                                                                name="Mold_Number"
-                                                                type="text"
-                                                                className="input"
-                                                                // value={data.Mold_Number}
-                                                                // onChange={(e) =>
-                                                                //     setData(
-                                                                //         "Mold_Number",
-                                                                //         e.target.value,
-                                                                //     )
-                                                                // }
-                                                            />
-                                                            {/* <InputError
-                                                                message={errors.pic_konstruksi}
-                                                            /> */}
-                                                        </div>
-                        
-                                                        {/* Tanggal Done Masterspec */}
-                                                        <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                            <label className="text-white font-semibold">
-                                                                Done Masterspec
-                                                            </label>
-                                                            <DateTimeFlatpickr
-                                                                className="disabled"
-                                                                readOnly={true}
-                                                            />
-                                                        </div>
-                        
-                                                        {/* Tanggal Approve Masterspec */}
-                                                        <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                            <label className="text-white font-semibold">
-                                                                Approve Masterspec
-                                                            </label>
-                                                            <DateTimeFlatpickr
-                                                                className="disabled"
-                                                                readOnly={true}
-                                                            />
-                                                        </div>
-                                                    </div>
-                        
-                                                    {/* RIGHT */}
-                                                    <div className="space-y-4">
-                                                        
-                                                        {/* Type Drum */}
-                                                        <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                            <label
-                                                                htmlFor="Type_Drum"
-                                                                className="text-white font-semibold"
-                                                            >
-                                                                Type Drum
-                                                            </label>
-                                                            <input
-                                                                id="Type_Drum"
-                                                                name="Type_Drum"
-                                                                className="input"
-                                                                type="text"
-                                                                
-                                                            />
-                                                        </div>
-                        
-                                                        {/* Type Machine */}
-                                                        <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                            <label className="text-white font-semibold">
-                                                                Type Machine
-                                                            </label>
-                                                            <input
-                                                                id="Type_Drum"
-                                                                name="Type_Drum"
-                                                                className="input"
-                                                                type="text"
-                                                            />
-                                                        </div>
-                        
-                                                        {/* PIC Ekspedisi */}
-                                                        <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                            <label className="text-white font-semibold">
-                                                                PIC Ekspedisi
-                                                            </label>
-                                                            <input
-                                                                type="text"
-                                                                className="disabled"
-                                                                disabled
-                                                            />
-                                                        </div>
-                        
-                                                        {/* Tanggal Ekspedisi */}
-                                                        <div className="grid grid-cols-[180px_1fr] items-center gap-4">
-                                                            <label className="text-white font-semibold">
-                                                                Tanggal Ekspedisi
-                                                            </label>
-                                                            <DateTimeFlatpickr
-                                                                className="disabled"
-                                                                readOnly={true}
-                                                            />
-                                                        </div>
-                        
-                                                        {/* Berat GT */}
-                                                        
-                                                    </div>
-                                                </div>
-                                            </div>
-                    
-                                            {/* BUTTON */}
-                                            <div className="flex justify-end gap-5">
-                                                <button className="px-4 py-2 bg-blue-600 rounded-md hover:bg-blue-700">
-                                                    Simpan
-                                                </button>
-                                                <button
-                                                type="button"
-                                                onClick={() => window.history.back()}
-                                                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+                    <form
+                        onSubmit={submit}
+                        className="flex min-h-0 flex-1 flex-col"
+                    >
+                        <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
+                            <div className="grid gap-8 xl:grid-cols-2 xl:gap-x-10">
+                                {fieldGroups.map((group, groupIndex) => (
+                                    <div key={groupIndex} className="space-y-5">
+                                        {group.map((field) => (
+                                            <div key={field.key}>
+                                                <label
+                                                    htmlFor={field.key}
+                                                    className="mb-1.5 block text-sm font-semibold text-slate-700"
                                                 >
-                                                Batal
-                                                </button>
+                                                    {field.label}
+                                                    {field.required && (
+                                                        <span className="ml-1 text-red-500">
+                                                            *
+                                                        </span>
+                                                    )}
+                                                </label>
+                                                {field.type === "select" ? (
+                                                    <select
+                                                        id={field.key}
+                                                        value={data[field.key]}
+                                                        disabled={
+                                                            field.key ===
+                                                                "type_drum" &&
+                                                            data.type_machine !==
+                                                                "Two Stage"
+                                                        }
+                                                        onChange={(event) =>
+                                                            handleChange(
+                                                                field.key,
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-lg border-slate-300 bg-slate-50 px-3 py-2.5 text-sm shadow-sm transition focus:border-blue-500 focus:bg-white focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                                                    >
+                                                        <option value="">
+                                                            {field.key ===
+                                                                "type_drum" &&
+                                                            data.type_machine !==
+                                                                "Two Stage"
+                                                                ? "Tidak tersedia"
+                                                                : `Pilih ${field.label.toLowerCase()}`}
+                                                        </option>
+                                                        {field.options.map(
+                                                            (option) => (
+                                                                <option
+                                                                    key={option}
+                                                                    value={
+                                                                        option
+                                                                    }
+                                                                >
+                                                                    {option}
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                ) : field.type ===
+                                                  "textarea" ? (
+                                                    <textarea
+                                                        id={field.key}
+                                                        rows="3"
+                                                        value={data[field.key]}
+                                                        onChange={(event) =>
+                                                            handleChange(
+                                                                field.key,
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder={
+                                                            field.placeholder
+                                                        }
+                                                        className="w-full rounded-lg border-slate-300 bg-slate-50 px-3 py-2.5 text-sm shadow-sm transition focus:border-blue-500 focus:bg-white focus:ring-blue-500"
+                                                    />
+                                                ) : (
+                                                    <input
+                                                        id={field.key}
+                                                        type="text"
+                                                        value={data[field.key]}
+                                                        readOnly={
+                                                            field.key ===
+                                                            "pic_spec"
+                                                        }
+                                                        onChange={(event) =>
+                                                            handleChange(
+                                                                field.key,
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder={
+                                                            field.placeholder
+                                                        }
+                                                        className="w-full rounded-lg border-slate-300 bg-slate-50 px-3 py-2.5 text-sm shadow-sm transition focus:border-blue-500 focus:bg-white focus:ring-blue-500 read-only:cursor-not-allowed read-only:bg-slate-200 read-only:text-slate-600"
+                                                    />
+                                                )}
+                                                {errors[field.key] && (
+                                                    <p className="mt-1 text-xs font-medium text-red-600">
+                                                        {errors[field.key]}
+                                                    </p>
+                                                )}
                                             </div>
-                                        </form>
+                                        ))}
                                     </div>
-                </Container>
-            </DashboardLayout>
-        </>
+                                ))}
+                            </div>
+                        </div>
+
+                        <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4 sm:flex-row sm:justify-end">
+                            <Link
+                                href={route("tire-description.index")}
+                                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-100"
+                            >
+                                <i className="fa-solid fa-arrow-left mr-2" />{" "}
+                                Batal
+                            </Link>
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                <i
+                                    className={`mr-2 fa-solid ${processing ? "fa-spinner fa-spin" : "fa-floppy-disk"}`}
+                                />
+                                {processing ? "Menyimpan..." : "Simpan"}
+                            </button>
+                        </footer>
+                    </form>
+                </section>
+            </Container>
+        </DashboardLayout>
     );
 }

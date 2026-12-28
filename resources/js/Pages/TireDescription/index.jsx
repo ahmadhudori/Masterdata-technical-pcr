@@ -248,7 +248,7 @@ export default function Index({ tireData, filters = {} }) {
                 <section className="flex h-[calc(100vh-7rem)] min-h-[520px] flex-col overflow-hidden rounded-lg border border-slate-300 bg-white text-slate-800 shadow-sm">
                     <header className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
                         <h1 className="text-xl font-bold text-slate-800">
-                            List TireDescription
+                            List Tire Description
                         </h1>
                         <details className="relative">
                             <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
@@ -290,10 +290,16 @@ export default function Index({ tireData, filters = {} }) {
                             <button
                                 type="button"
                                 disabled={!selectedRecord}
-                                onClick={() =>
-                                    selectedRecord &&
-                                    setViewingRecord(selectedRecord)
-                                }
+                                onClick={() => {
+                                    if (selectedRecord) {
+                                        router.get(
+                                            route(
+                                                "tire-description.edit",
+                                                selectedRecord.id,
+                                            ),
+                                        );
+                                    }
+                                }}
                                 className="rounded-md bg-gradient-to-r from-orange-600 to-amber-500 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:from-orange-500 hover:to-amber-400 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                             >
                                 <i className="fa-solid fa-pen mr-2" />
@@ -304,13 +310,11 @@ export default function Index({ tireData, filters = {} }) {
                                 disabled={!selectedRecord}
                                 onClick={() => {
                                     if (selectedRecord) {
-                                        navigator.clipboard?.writeText(
-                                            columns
-                                                .map(
-                                                    ({ label, key }) =>
-                                                        `${label}: ${selectedRecord[key] ?? ""}`,
-                                                )
-                                                .join("\n"),
+                                        router.get(
+                                            route(
+                                                "tire-description.copy",
+                                                selectedRecord.id,
+                                            ),
                                         );
                                     }
                                 }}
@@ -322,10 +326,16 @@ export default function Index({ tireData, filters = {} }) {
                             <button
                                 type="button"
                                 disabled={!selectedRecord}
-                                onClick={() =>
-                                    selectedRecord &&
-                                    setViewingRecord(selectedRecord)
-                                }
+                                onClick={() => {
+                                    if (selectedRecord) {
+                                        router.get(
+                                            route(
+                                                "tire-description.view",
+                                                selectedRecord.id,
+                                            ),
+                                        );
+                                    }
+                                }}
                                 className="rounded-md bg-gradient-to-r from-cyan-600 to-sky-500 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:from-cyan-500 hover:to-sky-400 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                             >
                                 <i className="fa-regular fa-eye mr-2" />
@@ -334,8 +344,17 @@ export default function Index({ tireData, filters = {} }) {
                             <button
                                 type="button"
                                 disabled={!selectedRecord}
+                                onClick={() => {
+                                    if (selectedRecord) {
+                                        router.get(
+                                            route(
+                                                "tire-description.delete-form",
+                                                selectedRecord.id,
+                                            ),
+                                        );
+                                    }
+                                }}
                                 className="rounded-md bg-gradient-to-r from-rose-700 to-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:from-rose-600 hover:to-red-500 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
-                                title="Penghapusan belum tersedia pada endpoint Tire Description."
                             >
                                 <i className="fa-regular fa-trash-can mr-2" />
                                 Delete

@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('req_new_users', function (Blueprint $table) {
-			$table->id();
-			$table->string('name');
-			$table->string('email');
-			$table->string('role');
-			$table->boolean('approved')->default(false);
-			$table->timestamps();
-		});
+            $table->bigIncrements('id');
+            $table->string('name');
+            $table->string('email');
+            $table->string('role');
+            $table->boolean('approved')->default(false);
+            $table->timestamps();
+        });
     }
 
     /**

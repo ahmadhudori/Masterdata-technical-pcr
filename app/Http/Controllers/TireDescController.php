@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedJsonResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -82,6 +83,151 @@ class TireDescController extends Controller
 	public function create()
 	{
 		return Inertia::render('TireDescription/AddFormTireDesc');
+	}
+
+	public function edit(int $id)
+	{
+		$tireDesc = DB::table('table_tire_descs')->where('id', $id)->firstOrFail();
+
+		return Inertia::render('TireDescription/EditFormTireDesc', [
+			'tireDesc' => $tireDesc,
+		]);
+	}
+
+	public function copy(int $id)
+	{
+		$tireDesc = DB::table('table_tire_descs')->where('id', $id)->firstOrFail();
+
+		return Inertia::render('TireDescription/CopyFormTireDesc', [
+			'tireDesc' => $tireDesc,
+		]);
+	}
+
+	public function view(int $id)
+	{
+		$tireDesc = DB::table('table_tire_descs')->where('id', $id)->firstOrFail();
+
+		return Inertia::render('TireDescription/ViewFormTireDesc', [
+			'tireDesc' => $tireDesc,
+		]);
+	}
+
+	public function deleteForm(int $id)
+	{
+		$tireDesc = DB::table('table_tire_descs')->where('id', $id)->firstOrFail();
+
+		return Inertia::render('TireDescription/DeleteFormTireDesc', [
+			'tireDesc' => $tireDesc,
+		]);
+	}
+
+	public function destroy(Request $request, $id)
+{
+	$user = $request->user();
+
+	$deleted = DB::transaction(function () use ($id, $user) {
+		$record = DB::table('table_tire_descs')->where('id', $id)->first();
+
+		if (!$record) {
+			return false;
+		}
+
+		// Pastikan data dikonversi menjadi array
+		$backup = (array) $record;
+		$backup['original_id'] = $backup['id'] ?? $id;
+		$backup['deleted_at'] = now();
+		$backup['deleted_by'] = (string) ($user?->name ?? $user?->email ?? $user?->id ?? 'SYSTEM');
+		unset($backup['id'], $backup['stage']);
+
+$targetColumns = Schema::getColumnListing('table_tire_descs_delete');
+$filteredBackup = array_intersect_key($backup, array_flip($targetColumns));
+
+DB::table('table_tire_descs_delete')->insert($filteredBackup);
+		DB::table('table_tire_descs')->where('id', $id)->delete();
+
+		return true;
+	});
+
+	if (!$deleted) {
+		return to_route('tire-description.index')
+			->with('error', 'Data Tire Description tidak ditemukan.');
+	}
+
+	return to_route('tire-description.index')
+		->with('success', 'Tire Description berhasil dihapus.');
+}
+
+	public function store(Request $request)
+	{
+		$validated = $request->validate([
+			'code' => ['required', 'string', 'max:255'],
+			'status' => ['required', 'string', 'max:255'],
+			'machine' => ['nullable', 'string', 'max:255'],
+			'type_machine' => ['required', 'string', 'max:255'],
+			'size' => ['required', 'string', 'max:255'],
+			'pattern' => ['required', 'string', 'max:255'],
+			'load_index' => ['required', 'string', 'max:255'],
+			'e_reg' => ['required', 'string', 'max:255'],
+			'approval_number' => ['required', 'string', 'max:255'],
+			'mold_number' => ['required', 'string', 'max:255'],
+			'type_status' => ['required', 'string', 'max:255'],
+			'size_status' => ['required', 'string', 'max:255'],
+			'type_drum' => ['nullable', 'string', 'max:255'],
+			'pic_spec' => ['required', 'string', 'max:255'],
+			'pic_konstruksi' => ['required', 'string', 'max:255'],
+			'keterangan' => ['nullable', 'string'],
+		]);
+
+		$duplicateQuery = DB::table('table_tire_descs');
+		foreach ($validated as $column => $value) {
+			$duplicateQuery = is_null($value)
+				? $duplicateQuery->whereNull($column)
+				: $duplicateQuery->where($column, $value);
+		}
+
+		if ($duplicateQuery->exists()) {
+			return back()
+				->withInput()
+				->withErrors(['duplicate' => 'Data sudah ada. Gunakan nilai yang berbeda sebelum menyimpan.']);
+		}
+
+		$now = now();
+		$validated['created_at'] = $now;
+		$validated['updated_at'] = $now;
+
+		DB::table('table_tire_descs')->insert($validated);
+
+		return to_route('tire-description.index')
+			->with('success', 'Tire Description berhasil disimpan.');
+	}
+
+	public function update(Request $request, int $id)
+	{
+		$validated = $request->validate([
+			'code' => ['required', 'string', 'max:255'],
+			'status' => ['required', 'string', 'max:255'],
+			'machine' => ['nullable', 'string', 'max:255'],
+			'type_machine' => ['required', 'string', 'max:255'],
+			'size' => ['required', 'string', 'max:255'],
+			'pattern' => ['required', 'string', 'max:255'],
+			'load_index' => ['required', 'string', 'max:255'],
+			'e_reg' => ['required', 'string', 'max:255'],
+			'approval_number' => ['required', 'string', 'max:255'],
+			'mold_number' => ['required', 'string', 'max:255'],
+			'type_status' => ['required', 'string', 'max:255'],
+			'size_status' => ['required', 'string', 'max:255'],
+			'type_drum' => ['nullable', 'string', 'max:255'],
+			'pic_spec' => ['required', 'string', 'max:255'],
+			'pic_konstruksi' => ['required', 'string', 'max:255'],
+			'keterangan' => ['nullable', 'string'],
+		]);
+
+		$validated['updated_at'] = now();
+
+		DB::table('table_tire_descs')->where('id', $id)->update($validated);
+
+		return to_route('tire-description.index')
+			->with('success', 'Tire Description berhasil diperbarui.');
 	}
 
     public function export(Request $request): StreamedResponse

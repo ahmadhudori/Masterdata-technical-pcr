@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Head, usePage } from "@inertiajs/react";
 import Swal from "sweetalert2";
 import DashboardLayout from "@/Layouts/DashboardLayout";
-import ExcelFilterHeader, { matchExcelFilter } from "@/Components/ExcelFilterHeader";
+import ExcelFilterHeader, {
+    matchExcelFilter,
+} from "@/Components/ExcelFilterHeader";
 import CompoundFormModal from "./CompoundFormModal";
 
 // ============================================================================
@@ -47,15 +49,30 @@ async function exportCompoundsToExcel(rows) {
     };
 
     const headers = [
-        "CODE COMPD", "DESCRIPTION", "SPGR", "STATUS",
-        "CREATED BY", "CREATED DATE", "UPDATED BY", "UPDATED DATE",
+        "CODE COMPD",
+        "DESCRIPTION",
+        "SPGR",
+        "STATUS",
+        "CREATED BY",
+        "CREATED DATE",
+        "UPDATED BY",
+        "UPDATED DATE",
     ];
     const hdrRow = ws.addRow(headers);
     hdrRow.height = 22;
     hdrRow.eachCell((cell) => {
         cell.border = border;
-        cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E293B" } };
+        cell.font = {
+            name: "Calibri",
+            size: 10,
+            bold: true,
+            color: { argb: "FFFFFFFF" },
+        };
+        cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF1E293B" },
+        };
         cell.alignment = { vertical: "middle", horizontal: "center" };
     });
 
@@ -73,7 +90,10 @@ async function exportCompoundsToExcel(rows) {
         r.eachCell((cell, colIdx) => {
             cell.border = border;
             cell.font = { name: "Calibri", size: 10 };
-            cell.alignment = { vertical: "middle", horizontal: colIdx === 2 ? "left" : "center" };
+            cell.alignment = {
+                vertical: "middle",
+                horizontal: colIdx === 2 ? "left" : "center",
+            };
         });
         r.getCell(3).numFmt = "0.000";
     });
@@ -114,17 +134,22 @@ export default function CompoundIndex({ initialCompounds = [] }) {
     const [selectedId, setSelectedId] = useState(null);
     const [search, setSearch] = useState("");
     const [colFilters, setColFilters] = useState({});
-    const [sortConfig, setSortConfig] = useState({ key: "code_compd", dir: "asc" });
+    const [sortConfig, setSortConfig] = useState({
+        key: "code_compd",
+        dir: "asc",
+    });
     const [perPage, setPerPage] = useState(10);
     const [currentPage, setCurrentPage] = useState(1);
 
     // --- State modal Add/Edit/Copy/View & status proses ---
-    const [modalState, setModalState] = useState({ open: false, mode: "add", item: null });
+    const [modalState, setModalState] = useState({
+        open: false,
+        mode: "add",
+        item: null,
+    });
     const [exporting, setExporting] = useState(false);
 
     const showToast = (title, icon = "info") => Toast.fire({ icon, title });
-
-    
 
     // Daftar nilai unik tiap kolom untuk checklist popup Excel Filter
     const uniqueByCol = useMemo(
@@ -142,10 +167,13 @@ export default function CompoundIndex({ initialCompounds = [] }) {
         const kw = search.trim().toLowerCase();
 
         const filtered = compounds.filter((c) => {
-            if (!matchExcelFilter(c.code_compd, colFilters.code_compd)) return false;
-            if (!matchExcelFilter(c.description, colFilters.description)) return false;
+            if (!matchExcelFilter(c.code_compd, colFilters.code_compd))
+                return false;
+            if (!matchExcelFilter(c.description, colFilters.description))
+                return false;
             if (!matchExcelFilter(c.spgr, colFilters.spgr)) return false;
-            if (!matchExcelFilter(c.status_label, colFilters.status_label)) return false;
+            if (!matchExcelFilter(c.status_label, colFilters.status_label))
+                return false;
 
             if (!kw) return true;
             return (
@@ -160,13 +188,18 @@ export default function CompoundIndex({ initialCompounds = [] }) {
         const mult = dir === "desc" ? -1 : 1;
 
         return [...filtered].sort((a, b) => {
-            if (key === "spgr") return ((a.spgr_num || 0) - (b.spgr_num || 0)) * mult;
+            if (key === "spgr")
+                return ((a.spgr_num || 0) - (b.spgr_num || 0)) * mult;
             const va = String(a[key] ?? "");
             const vb = String(b[key] ?? "");
-            return va.localeCompare(vb, undefined, { numeric: true, sensitivity: "base" }) * mult;
+            return (
+                va.localeCompare(vb, undefined, {
+                    numeric: true,
+                    sensitivity: "base",
+                }) * mult
+            );
         });
     }, [compounds, search, colFilters, sortConfig]);
-
 
     // Baris yang sedang dipilih (hanya aktif jika baris tersebut tampil pada hasil filter saat ini)
     const selectedItem = useMemo(
@@ -180,7 +213,8 @@ export default function CompoundIndex({ initialCompounds = [] }) {
     const safePage = Math.min(currentPage, totalPages);
     const startIdx = (safePage - 1) * perPage;
     const pageRows = filteredRows.slice(startIdx, startIdx + perPage);
-    const hasActiveFilter = search.trim() !== "" || Object.keys(colFilters).length > 0;
+    const hasActiveFilter =
+        search.trim() !== "" || Object.keys(colFilters).length > 0;
 
     // ------------------------------------------------------------------------
     // HANDLER FILTER, SORT, & CRUD
@@ -218,13 +252,18 @@ export default function CompoundIndex({ initialCompounds = [] }) {
     /** Membuka modal Add / Edit / Copy / View */
     const openModal = (mode) => {
         if (mode !== "add" && !selectedItem) return;
-        setModalState({ open: true, mode, item: mode === "add" ? null : selectedItem });
+        setModalState({
+            open: true,
+            mode,
+            item: mode === "add" ? null : selectedItem,
+        });
     };
 
     /** Memperbarui daftar lokal setelah simpan Add / Edit / Copy berhasil */
     const handleSavedItem = (savedItem, isEdit) => {
         setCompounds((prev) => {
-            if (isEdit) return prev.map((c) => (c.id === savedItem.id ? savedItem : c));
+            if (isEdit)
+                return prev.map((c) => (c.id === savedItem.id ? savedItem : c));
             return [savedItem, ...prev];
         });
         setSelectedId(savedItem.id);
@@ -246,12 +285,24 @@ export default function CompoundIndex({ initialCompounds = [] }) {
         if (!confirmRes.isConfirmed) return;
 
         try {
-            const { data } = await window.axios.delete(route("compound.destroy", selectedItem.id));
-            setCompounds((prev) => prev.filter((c) => c.id !== selectedItem.id));
+            const { data } = await window.axios.delete(
+                route("compound.destroy", selectedItem.id),
+            );
+            setCompounds((prev) =>
+                prev.filter((c) => c.id !== selectedItem.id),
+            );
             setSelectedId(null);
-            showToast(data.message || "Data compound berhasil dihapus.", "success");
+            showToast(
+                data.message || "Data compound berhasil dihapus.",
+                "success",
+            );
         } catch (err) {
-            showToast(err?.response?.data?.message || err.message || "Gagal menghapus data.", "error");
+            showToast(
+                err?.response?.data?.message ||
+                    err.message ||
+                    "Gagal menghapus data.",
+                "error",
+            );
         }
     };
 
@@ -264,7 +315,10 @@ export default function CompoundIndex({ initialCompounds = [] }) {
         setExporting(true);
         try {
             await exportCompoundsToExcel(filteredRows);
-            showToast(`Berhasil mengekspor ${filteredRows.length} data compound ke Excel.`, "success");
+            showToast(
+                `Berhasil mengekspor ${filteredRows.length} data compound ke Excel.`,
+                "success",
+            );
         } catch (err) {
             showToast("Gagal mengekspor Excel: " + err.message, "error");
         } finally {
@@ -287,7 +341,9 @@ export default function CompoundIndex({ initialCompounds = [] }) {
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-slate-200 dark:border-gray-700 p-4 space-y-3.5">
                     {/* Baris Judul & Info Role */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-bold text-slate-900 dark:text-gray-100">List Compound (Z)</h2>
+                        <h2 className="text-lg font-bold text-slate-900 dark:text-gray-100">
+                            List Compound (Z)
+                        </h2>
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-gray-300">
                             <i className="fa-solid fa-circle-user text-blue-600" />
                             {roleName}
@@ -341,7 +397,8 @@ export default function CompoundIndex({ initialCompounds = [] }) {
                             onClick={handleExportExcel}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold border border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-white dark:bg-gray-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-50 transition"
                         >
-                            <i className="fa-regular fa-file-excel" /> {exporting ? "Exporting..." : "Export to Excel"}
+                            <i className="fa-regular fa-file-excel" />{" "}
+                            {exporting ? "Exporting..." : "Export to Excel"}
                         </button>
 
                         {/* Tombol Reset Filter (muncul otomatis saat ada filter kolom atau search aktif) */}
@@ -351,7 +408,8 @@ export default function CompoundIndex({ initialCompounds = [] }) {
                                 onClick={handleResetAllFilters}
                                 className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold border border-red-400 text-red-600 dark:text-red-400 bg-white dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
                             >
-                                <i className="fa-solid fa-rotate-left" /> Reset Filter
+                                <i className="fa-solid fa-rotate-left" /> Reset
+                                Filter
                             </button>
                         )}
                     </div>
@@ -450,13 +508,17 @@ export default function CompoundIndex({ initialCompounds = [] }) {
                             <tbody>
                                 {pageRows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={4} className="py-8 text-center text-slate-500 dark:text-gray-400">
+                                        <td
+                                            colSpan={4}
+                                            className="py-8 text-center text-slate-500 dark:text-gray-400"
+                                        >
                                             Tidak ada data compound yang cocok.
                                         </td>
                                     </tr>
                                 ) : (
                                     pageRows.map((item) => {
-                                        const isSelected = item.id === selectedId;
+                                        const isSelected =
+                                            item.id === selectedId;
                                         const rowBg = isSelected
                                             ? "bg-blue-100 dark:bg-blue-900/50"
                                             : "hover:bg-slate-50 dark:hover:bg-gray-700/40";
@@ -467,10 +529,20 @@ export default function CompoundIndex({ initialCompounds = [] }) {
                                         return (
                                             <tr
                                                 key={item.id}
-                                                onClick={() => setSelectedId(isSelected ? null : item.id)}
+                                                onClick={() =>
+                                                    setSelectedId(
+                                                        isSelected
+                                                            ? null
+                                                            : item.id,
+                                                    )
+                                                }
                                                 onDoubleClick={() => {
                                                     setSelectedId(item.id);
-                                                    setModalState({ open: true, mode: "view", item });
+                                                    setModalState({
+                                                        open: true,
+                                                        mode: "view",
+                                                        item,
+                                                    });
                                                 }}
                                                 className={`cursor-pointer border-t border-slate-200 dark:border-gray-700 transition ${rowBg}`}
                                             >
@@ -478,13 +550,19 @@ export default function CompoundIndex({ initialCompounds = [] }) {
                                                     {item.code_compd}
                                                 </td>
                                                 <td className="px-3 py-2 text-left text-slate-700 dark:text-gray-200">
-                                                    {item.description || <span className="text-slate-400">-</span>}
+                                                    {item.description || (
+                                                        <span className="text-slate-400">
+                                                            -
+                                                        </span>
+                                                    )}
                                                 </td>
                                                 <td className="px-3 py-2 text-center font-mono text-slate-900 dark:text-gray-100 whitespace-nowrap">
                                                     {item.spgr}
                                                 </td>
                                                 <td className="px-3 py-2 text-center whitespace-nowrap">
-                                                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusCls}`}>
+                                                    <span
+                                                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusCls}`}
+                                                    >
                                                         {item.status_label}
                                                     </span>
                                                 </td>
@@ -496,18 +574,21 @@ export default function CompoundIndex({ initialCompounds = [] }) {
                         </table>
                     </div>
 
-                    {/* Footer Informasi Jumlah Data & Pagination */}
+                    {/* Footer Jumlah Data & Pagination */}
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-gray-300 pt-1">
                         <div>
                             {rangeStart} - {rangeEnd} dari {totalFiltered} data
-                            {totalFiltered !== compounds.length && ` (difilter dari ${compounds.length} total data)`}
+                            {totalFiltered !== compounds.length &&
+                                ` (difilter dari ${compounds.length} total data)`}
                         </div>
 
                         <div className="flex items-center gap-1">
                             <button
                                 type="button"
                                 disabled={safePage <= 1}
-                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                onClick={() =>
+                                    setCurrentPage((p) => Math.max(1, p - 1))
+                                }
                                 className="px-2.5 py-1 rounded border border-slate-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-slate-100 dark:hover:bg-gray-700 disabled:opacity-45"
                             >
                                 Back
@@ -515,7 +596,10 @@ export default function CompoundIndex({ initialCompounds = [] }) {
 
                             {pageNumbers.map((p, idx) =>
                                 p === "..." ? (
-                                    <span key={`e-${idx}`} className="px-2 py-1 text-slate-400">
+                                    <span
+                                        key={`e-${idx}`}
+                                        className="px-2 py-1 text-slate-400"
+                                    >
                                         ...
                                     </span>
                                 ) : (
@@ -537,7 +621,11 @@ export default function CompoundIndex({ initialCompounds = [] }) {
                             <button
                                 type="button"
                                 disabled={safePage >= totalPages}
-                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                onClick={() =>
+                                    setCurrentPage((p) =>
+                                        Math.min(totalPages, p + 1),
+                                    )
+                                }
                                 className="px-2.5 py-1 rounded border border-slate-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-slate-100 dark:hover:bg-gray-700 disabled:opacity-45"
                             >
                                 Next
