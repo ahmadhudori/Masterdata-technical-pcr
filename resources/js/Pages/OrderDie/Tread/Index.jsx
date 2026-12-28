@@ -4,6 +4,7 @@ import Swal from "sweetalert2";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import TreadSpecModal from "./TreadSpecModal";
 import TreadSpecSheet from "./TreadSpecSheet";
+import TreadExportExcelModal from "./TreadExportExcelModal";
 import {
     analyzeGrooveMarking,
     cloneDeep,
@@ -87,6 +88,7 @@ export default function TreadIndex({
     const [saving, setSaving] = useState(false);
     const [generating, setGenerating] = useState(false);
     const [specModalOpen, setSpecModalOpen] = useState(false);
+    const [exportModalOpen, setExportModalOpen] = useState(false);
 
     const liveTimerRef = useRef(null);
     const abortCtrlRef = useRef(null);
@@ -364,26 +366,20 @@ export default function TreadIndex({
         resetWorkspace("Dibatalkan — form Tread kembali ke Input Baru.");
     };
 
-    /** Eksekusi request simpan ke database (mendukung konfirmasi duplikat kontur & propagasi revisi 409) */
-    const submitSaveToDatabase = async (
-        forceDuplicateContour = false,
-        propagateRevision = false,
-    ) => {
+   /** Eksekusi request simpan ke database (termasuk notifikasi wajib update multi CODE NO.) */
+    const submitSaveToDatabase = async (propagateRevision = false) => {
         setSaving(true);
         try {
             const { data } = await window.axios.post(
                 route("order-die-tread.specs.store"),
                 {
                     ...state,
-                    force_duplicate_contour: forceDuplicateContour,
                     propagate_revision: propagateRevision,
                 },
             );
 
-            // Pertahankan hasil terbaru di Section 5 agar langsung siap cetak
             if (data.sheet) setSheet(data.sheet);
 
-            // Reset form input & Section 4 ke kondisi bersih (Input Baru)
             setState(cloneDeep(defaultState));
             clearLoadedTracking();
             setReferenceFrom(null);
@@ -392,39 +388,25 @@ export default function TreadIndex({
             setPreview(EMPTY_PREVIEW);
             setLiveStatus({ mode: "idle", text: "Siap Input" });
 
-            const extraCodes = data.saved?.propagated_codes || [];
-            const extraMsg =
-                extraCodes.length > 0
-                    ? ` (ikut menaikkan revisi untuk: ${extraCodes.join(", ")})`
-                    : "";
+            if (data.saved?.updated) {
+                showToast(
+                    `Data ${data.saved.die_no} (${data.saved.code_no}) berhasil diperbarui tanpa naik revisi. Hasil siap dicetak.`,
+                    "success",
+                );
+            } else {
+                const extraCodes = data.saved?.propagated_codes || [];
+                const extraMsg =
+                    extraCodes.length > 0
+                        ? ` (ikut memperbarui: ${extraCodes.join(", ")})`
+                        : "";
 
-            showToast(
-                `DIE NO. ${data.saved.die_no} (${data.saved.code_no}) tersimpan${extraMsg}. Form direset & hasil siap dicetak.`,
-                "success",
-            );
+                showToast(
+                    `DIE NO. ${data.saved.die_no} (${data.saved.code_no}) tersimpan${extraMsg}. Form direset & hasil siap dicetak.`,
+                    "success",
+                );
+            }
         } catch (err) {
             const resp = err?.response;
-
-            if (
-                resp?.status === 409 &&
-                resp?.data?.confirm_duplicate_contour &&
-                !forceDuplicateContour
-            ) {
-                setSaving(false);
-                const dupConfirm = await Swal.fire({
-                    title: "Kontur Identik Terdeteksi",
-                    text: resp.data.message,
-                    icon: "warning",
-                    showCancelButton: true,
-                    confirmButtonColor: "#059669",
-                    confirmButtonText: "Tetap Simpan",
-                    cancelButtonText: "Batal",
-                });
-                if (dupConfirm.isConfirmed) {
-                    await submitSaveToDatabase(true, propagateRevision);
-                }
-                return;
-            }
 
             if (
                 resp?.status === 409 &&
@@ -433,16 +415,18 @@ export default function TreadIndex({
             ) {
                 setSaving(false);
                 const propConfirm = await Swal.fire({
-                    title: "Naikkan Revisi untuk Semua CODE NO.?",
+                    title: "DIE NO. Dipakai di CODE NO. Lain",
                     text: resp.data.message,
-                    icon: "question",
+                    icon: "info",
+                    showCloseButton: true,
                     showCancelButton: true,
                     confirmButtonColor: "#059669",
-                    confirmButtonText: `Ya, Update Semua ke ${resp.data.new_die_no}`,
+                    confirmButtonText: `Update Semua ke ${resp.data.new_die_no}`,
                     cancelButtonText: "Batal",
+                    footer: '<span class="text-xs text-slate-500">Klik Batal atau × untuk kembali ke form tanpa menyimpan.</span>',
                 });
                 if (propConfirm.isConfirmed) {
-                    await submitSaveToDatabase(forceDuplicateContour, true);
+                    await submitSaveToDatabase(true);
                 }
                 return;
             }
@@ -458,7 +442,7 @@ export default function TreadIndex({
         }
     };
 
-    /** Validasi awal sebelum mengirim ke database (validasi revisi & COMP'D ditangani penuh di backend) */
+    /** Validasi awal sebelum mengirim ke database (validasi GA, Lebar, & COMP'D ditangani penuh di backend) */
     const handleSaveSpec = async () => {
         const dieNo = (state.meta.die_no || "").trim();
         const codeNo = (state.meta.code_no || "").trim();
@@ -474,7 +458,7 @@ export default function TreadIndex({
             return;
         }
 
-        await submitSaveToDatabase(false, false);
+        await submitSaveToDatabase(false);
     };
 
     /** Memuat spesifikasi Tread dari database (mode Muat Edit atau Referensi Baru) */
@@ -520,7 +504,7 @@ export default function TreadIndex({
                 if (data.sheet) setSheet(data.sheet);
 
                 showToast(
-                    `DIE NO. ${sp.meta?.die_no} (${sp.meta?.code_no}) dimuat. Jika kontur berubah, naikkan revisi manual ke ${sp.next_die_no}.`,
+                    `DIE NO. ${sp.meta?.die_no} (${sp.meta?.code_no}) dimuat. Jika GA, Lebar, atau COMP'D berubah, naikkan revisi manual ke ${sp.next_die_no}.`,
                     "success",
                 );
             }
@@ -1077,6 +1061,13 @@ export default function TreadIndex({
                                             className="hidden"
                                         />
                                     </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setExportModalOpen(true)}
+                                        className="px-2.5 py-1 text-xs font-semibold rounded border border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 transition"
+                                    >
+                                        Export Excel
+                                    </button>
                                     <span className="w-px h-5 bg-slate-300 dark:bg-gray-600 mx-0.5" />
                                     <button
                                         type="button"
@@ -2534,6 +2525,14 @@ export default function TreadIndex({
                 }}
                 onLoad={handleLoadSpec}
                 onDelete={handleDeleteSpec}
+            />
+
+            {/* Modal Export Excel Format A & Format B */}
+            <TreadExportExcelModal
+                open={exportModalOpen}
+                onClose={() => setExportModalOpen(false)}
+                state={state}
+                onNotify={showToast}
             />
 
             {/* Daftar saran Master Compound (Z) aktif dari tabel TMCOMPD */}

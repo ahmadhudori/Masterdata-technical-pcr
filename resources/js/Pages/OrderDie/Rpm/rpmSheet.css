@@ -1,0 +1,454 @@
+/* ============================================================================
+   PRATINJAU & LEMBAR CETAK A4 PORTRAIT (1:1 MM) — TREAD EXTRUDING SPEC
+   Standar Ketebalan Border: Hanya 2 ukuran (--b-outer & --b-inner)
+   ============================================================================ */
+.rpm-preview-stage {
+    background: #cbd5e1;
+    border-radius: 10px;
+    padding: 14px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.sheet-paper-frame {
+    width: 210mm;
+    min-height: 297mm;
+    background: #ffffff;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.25);
+    padding: 5.5mm 14mm 5mm 14mm;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.ext-sheet {
+    --b-outer: 1.35pt solid #111;
+    --b-inner: 0.6pt solid #111;
+
+    width: 182mm;
+    margin: 0 auto;
+    color: #111;
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 8.5pt;
+    line-height: 1.15;
+    box-sizing: border-box;
+}
+
+.ext-sheet *,
+.ext-sheet *::before,
+.ext-sheet *::after {
+    box-sizing: border-box;
+}
+
+.ext-outer-frame {
+    width: 100%;
+    border: var(--b-outer);
+    background: #fff;
+}
+
+.ext-inner-pad {
+    padding: 1.8mm 2.6mm 0 2.6mm;
+}
+
+.ext-sheet .bold { font-weight: 700; }
+.ext-sheet .center { text-align: center; }
+.ext-sheet .right { text-align: right; }
+.ext-sheet .left-pad { text-align: left; padding-left: 2mm; }
+.ext-sheet .xs { font-size: 7pt; }
+.ext-sheet .xxs { font-size: 6.2pt; }
+
+/* 1. Header Utama */
+.ext-header-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    border-bottom: var(--b-outer);
+}
+.ext-header-tbl td {
+    border-left: var(--b-outer);
+    vertical-align: middle;
+    padding: 0.8mm 1.2mm;
+}
+.ext-header-tbl td:first-child {
+    border-left: none;
+}
+.ext-header-tbl .hdr-logo {
+    width: 12.5mm;
+    text-align: center;
+    vertical-align: middle;
+    padding: 0.4mm 0.2mm 0.4mm 1.2mm;
+}
+.brand-logo-img {
+    width: 11mm !important;
+    height: 7mm !important;
+    max-width: 11mm !important;
+    max-height: 7mm !important;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+}
+.ext-header-tbl .hdr-title {
+    border-left: none;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+    padding: 0.8mm 1.2mm 0.8mm 0.4mm;
+}
+.layout-standard .ext-header-tbl .hdr-title {
+    font-size: 13.2pt;
+    letter-spacing: 0.2px;
+}
+.layout-dte3 .ext-header-tbl .hdr-title {
+    font-size: 15.8pt;
+    letter-spacing: 0.7px;
+}
+.ext-header-tbl .hdr-barcode {
+    width: 36mm;
+    text-align: center;
+    padding: 0.8mm 1.5mm;
+}
+.barcode-svg {
+    width: 32mm;
+    height: 7.2mm;
+    display: block;
+    margin: 0 auto;
+}
+.ext-header-tbl .hdr-code {
+    width: 38mm;
+    text-align: center;
+    font-size: 15.5pt;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+/* 2. Grid 2 Tabel Atas */
+.ext-top-grid {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 2.2mm;
+}
+.ext-tbl {
+    border-collapse: collapse;
+    border: var(--b-outer);
+    font-size: 7.7pt;
+}
+.ext-tbl td {
+    border: var(--b-inner);
+    padding: 0.45mm 1.1mm;
+    vertical-align: middle;
+    height: 4.05mm;
+}
+.ext-tbl .lbl {
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+}
+.ext-tbl .lbl-sm {
+    font-weight: 700;
+    text-align: left;
+    font-size: 7.1pt;
+    white-space: nowrap;
+}
+.ext-tbl .val-sm {
+    font-size: 7.1pt;
+    white-space: nowrap;
+    padding: 0.45mm 1mm;
+}
+.ext-tbl .sub-hdr td {
+    font-size: 7.3pt;
+    background: #fff;
+}
+.ext-tbl .hdr-big {
+    font-size: 8.6pt;
+    padding: 0.7mm 1mm;
+}
+.ext-tbl tr.no-inner-b td { border-bottom: none; }
+.ext-tbl tr.no-inner-t td { border-top: none; }
+
+/* Standar (KTE1-3 & DTE1,2,4) */
+.ext-left-std { width: 48%; }
+.ext-right-std { width: 50.6%; }
+
+.ext-left-std td.val-num {
+    border-right: none;
+    padding-right: 0.6mm;
+}
+.ext-left-std td.val-tol {
+    border-left: none;
+    border-right: none;
+    padding-left: 0.4mm;
+    padding-right: 0.4mm;
+}
+.ext-left-std td.val-unit {
+    border-left: none;
+    padding-left: 0.5mm;
+}
+.ext-right-std td.spd-1 {
+    border-right: none;
+    padding-right: 0.6mm;
+}
+.ext-right-std td.spd-2 {
+    border-left: none;
+    padding-left: 0.6mm;
+}
+
+/* Khusus DTE 3 */
+.dte3-left-wrap {
+    width: 48.5%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+.dte3-right-wrap {
+    width: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.ext-left-dte3 { width: 100%; }
+.ext-left-dte3 .flex-val {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 2.5mm;
+}
+.ext-cement-tbl {
+    width: 82%;
+    border: var(--b-outer);
+    border-top: none;
+}
+.ext-cement-tbl tr:first-child td {
+    border-top: none;
+}
+.ext-right-dte3 { width: 100%; }
+.ext-right-dte3 td {
+    height: 4.0mm;
+    padding: 0.4mm 0.7mm;
+    font-size: 7.3pt;
+}
+.dte3-type-comp {
+    padding: 2mm 0.5mm 1mm;
+    font-size: 8.1pt;
+}
+
+/* Sub-bar TREAD PROFILE & TYPE COMPOUND */
+.ext-subbar {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 1.1mm;
+    margin-bottom: 0.7mm;
+    font-size: 8.1pt;
+}
+.std-subbar .subbar-left { width: 30%; }
+.std-subbar .subbar-mid { width: 70%; }
+.u-title {
+    font-weight: 700;
+    text-decoration: underline;
+}
+.tc-label { font-weight: 700; line-height: 1.1; }
+.tc-val { font-weight: 700; line-height: 1.15; }
+
+/* 3. Kotak Tolerance Remark + SVG Profil Tread */
+.ext-profile-box {
+    border: var(--b-outer);
+    width: 100%;
+    background: #fff;
+}
+.ext-tol-remark {
+    display: flex;
+    gap: 2mm;
+    padding: 0.7mm 1.5mm;
+    border-bottom: var(--b-inner);
+    font-size: 7.3pt;
+    line-height: 1.22;
+}
+.ext-tol-remark .tol-lbl {
+    font-weight: 700;
+    white-space: nowrap;
+}
+.ext-profile-svg-wrap {
+    padding: 0.6mm 2mm 0.5mm;
+    height: 36.5mm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.ext-profile-svg-wrap svg {
+    max-height: 35.5mm;
+    width: 100%;
+    height: auto;
+}
+
+/* 4. Area Marking + Penggaris Real 1:1 mm */
+.ext-marking-wrap {
+    width: 100%;
+    height: 138mm;
+    margin-top: 0.2mm;
+    overflow: hidden;
+}
+.ext-marking-wrap svg {
+    margin-left: -4.15mm;
+}
+
+/* 5. Remark Bawah */
+.ext-remark-pad {
+    padding: 0 2.6mm;
+}
+.ext-remark-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 2.5mm;
+    min-height: 9.5mm;
+    margin-top: 0.6mm;
+    font-size: 7.9pt;
+}
+.ext-remark-box.remark-plain {
+    padding: 0.6mm 0.5mm 0.8mm;
+}
+.ext-remark-box.remark-bordered {
+    border: var(--b-outer);
+    margin-bottom: 1.2mm;
+}
+.ext-remark-box.remark-bordered .remark-lbl {
+    width: 24mm;
+    border-right: var(--b-inner);
+    padding: 0.9mm 1.5mm;
+    min-height: 9.5mm;
+    text-align: center;
+}
+.ext-remark-box.remark-bordered .remark-val {
+    padding: 0.9mm 1.8mm;
+    flex: 1;
+}
+.ext-remark-box .remark-lbl {
+    font-weight: 700;
+    white-space: nowrap;
+}
+.ext-remark-box .remark-val {
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: pre-line;
+}
+
+/* 6. Footer Spec No, Issued Date, Approved, Engineer */
+.ext-footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 0.6mm;
+}
+.ext-footer-row.footer-dte3 {
+    border-bottom: var(--b-outer);
+}
+.ext-meta-tbl {
+    width: 58%;
+    border-collapse: collapse;
+    font-size: 7.7pt;
+}
+.ext-meta-tbl td {
+    border-top: var(--b-inner);
+    border-right: var(--b-inner);
+    padding: 0.6mm 1.5mm;
+    height: 4.5mm;
+}
+.ext-meta-tbl tr:first-child td {
+    border-top: var(--b-outer);
+}
+.ext-meta-tbl td:last-child {
+    border-right: var(--b-outer);
+}
+.ext-sign-wrap {
+    width: 34%;
+}
+.ext-sign-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.3pt;
+}
+.ext-sign-tbl th,
+.ext-sign-tbl td {
+    border-top: var(--b-outer);
+    border-left: var(--b-outer);
+    text-align: center;
+    width: 50%;
+}
+.ext-sign-tbl tr:first-child th {
+    padding: 0.45mm;
+    font-weight: 700;
+}
+.ext-sign-tbl .sign-cell {
+    height: 9.8mm;
+    vertical-align: bottom;
+    padding-bottom: 0.6mm;
+    font-size: 6.8pt;
+}
+.dte3-bottom-strip {
+    min-height: 3.8mm;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0.4mm 0;
+}
+.dte3-form-code {
+    width: 17%;
+    text-align: center;
+    font-size: 6.7pt;
+    font-weight: 700;
+}
+.form-code-outside {
+    width: 17%;
+    margin-left: auto;
+    text-align: center;
+    font-size: 6.7pt;
+    font-weight: 700;
+    margin-top: 0.6mm;
+}
+
+/* ============================================================================
+   ATURAN PRINT A4 PORTRAIT (ISOLASI 1:1 MM TANPA SIDEBAR / HALAMAN KOSONG)
+   ============================================================================ */
+@page {
+    size: A4 portrait;
+    margin: 0;
+}
+
+@media print {
+    html,
+    body {
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        background: #fff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    body * {
+        visibility: hidden !important;
+    }
+
+    .sheet-paper-frame,
+    .sheet-paper-frame * {
+        visibility: visible !important;
+    }
+
+    .sheet-paper-frame {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        z-index: 99999 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        padding: 5.5mm 14mm 5mm 14mm !important;
+        box-shadow: none !important;
+        page-break-after: avoid;
+        break-after: avoid;
+    }
+}

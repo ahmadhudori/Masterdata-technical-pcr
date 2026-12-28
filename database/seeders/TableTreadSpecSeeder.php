@@ -80,7 +80,7 @@ class TableTreadSpecSeeder extends Seeder
             }
 
             try {
-                $outcome = $repo->saveSpec($spec, $calc, true, true);
+                $outcome = $repo->saveSpec($spec, $calc, true);
                 if (!empty($outcome['saved'])) {
                     $inserted++;
                 } else {

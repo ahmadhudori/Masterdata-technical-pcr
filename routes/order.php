@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\SidewallController;
 use App\Http\Controllers\TreadController;
+use App\Http\Controllers\TreadRpmController;
 use Illuminate\Support\Facades\Route;
 
 // ============================================================================
@@ -27,7 +28,22 @@ Route::group(['middleware' => ['auth', 'verified'], 'prefix' => 'oder-die'], fun
     Route::post('/tread/sync-all', [TreadController::class, 'syncAll'])->name('order-die-tread.sync-all');
 
     Route::get('/tread/specs', [TreadController::class, 'listSpecs'])->name('order-die-tread.specs.index');
+    Route::get('/tread/specs/export', [TreadController::class, 'exportSpecs'])->name('order-die-tread.specs.export');
     Route::get('/tread/specs/{id}', [TreadController::class, 'showSpec'])->whereNumber('id')->name('order-die-tread.specs.show');
     Route::post('/tread/specs', [TreadController::class, 'storeSpec'])->name('order-die-tread.specs.store');
     Route::delete('/tread/specs/{id}', [TreadController::class, 'destroySpec'])->whereNumber('id')->name('order-die-tread.specs.destroy');
-});
+
+    // --- TREAD RPM & RS ---
+    Route::get('/tread-rpm', [TreadRpmController::class, 'index'])->name('order-die-tread-rpm.index');
+    Route::get('/tread-rpm/specs', [TreadRpmController::class, 'listSpecs'])->name('order-die-tread-rpm.specs.index');
+    Route::get('/tread-rpm/specs/{specId}', [TreadRpmController::class, 'showSpec'])->whereNumber('specId')->name('order-die-tread-rpm.specs.show');
+    Route::post('/tread-rpm/live-preview', [TreadRpmController::class, 'livePreview'])->name('order-die-tread-rpm.live-preview');
+    Route::post('/tread-rpm/save', [TreadRpmController::class, 'saveRpm'])->name('order-die-tread-rpm.save');
+    Route::delete('/tread-rpm/{id}', [TreadRpmController::class, 'destroyRpm'])->whereNumber('id')->name('order-die-tread-rpm.destroy');
+
+
+
+
+
+
+    });

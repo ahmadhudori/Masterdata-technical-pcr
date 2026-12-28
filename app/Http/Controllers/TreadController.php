@@ -141,6 +141,20 @@ class TreadController extends Controller
         }
     }
 
+    /** Mengambil data spesifikasi Tread lengkap dari DB untuk Export Excel Format B */
+    public function exportSpecs(Request $request): JsonResponse
+    {
+        try {
+            $keyword = (string)$request->query('keyword', '');
+            $type    = (string)$request->query('type', '');
+            $items   = $this->repository->exportSpecs($keyword, $type);
+
+            return response()->json(['ok' => true, 'items' => $items]);
+        } catch (Throwable $e) {
+            return response()->json(['ok' => false, 'message' => 'Kesalahan database: ' . $e->getMessage()], 500);
+        }
+    }
+
     /** Mengambil detail 1 spesifikasi Tread berdasarkan ID database */
     public function showSpec(int $id): JsonResponse
     {
@@ -164,28 +178,17 @@ class TreadController extends Controller
         }
     }
 
-   /** Memvalidasi geometri & aturan revisi manual lalu menyimpan spesifikasi Tread ke database */
+   /** Memvalidasi geometri & aturan 3 parameter (GA, Lebar, COMP'D) lalu menyimpan spesifikasi Tread ke database */
     public function storeSpec(Request $request): JsonResponse
     {
         try {
-            $data       = $this->normalizePayload($request->all());
-            $calcRes    = TreadEngine::calculate($data);
-            $forceDup   = $request->boolean('force_duplicate_contour', false);
-            $propRev    = $request->boolean('propagate_revision', false);
+            $data    = $this->normalizePayload($request->all());
+            $calcRes = TreadEngine::calculate($data);
+            $propRev = $request->boolean('propagate_revision', false);
 
             $this->validateBeforeSave($data, $calcRes);
 
-            $outcome = $this->repository->saveSpec($data, $calcRes, $forceDup, $propRev);
-
-            if (!empty($outcome['confirm_duplicate_contour'])) {
-                return response()->json([
-                    'ok'                        => false,
-                    'confirm_duplicate_contour' => true,
-                    'existing_die_no'           => $outcome['existing_die_no'],
-                    'existing_code_no'          => $outcome['existing_code_no'],
-                    'message'                   => $outcome['message'],
-                ], 409);
-            }
+            $outcome = $this->repository->saveSpec($data, $calcRes, $propRev);
 
             if (!empty($outcome['confirm_propagate_revision'])) {
                 return response()->json([
@@ -526,8 +529,8 @@ class TreadController extends Controller
         foreach (['ant', 'base', 'cap', 'ut', 'wt'] as $ck) {
             $c                      = $comps[$ck] ?? [];
             $data['compounds'][$ck] = [
-                'code_no' => $headerCode !== '' ? $headerCode : trim((string)($c['code_no'] ?? '')),
-                'compd'   => trim((string)($c['compd'] ?? '')),
+                'code_no' => $headerCode !== '' ? $headerCode : strtoupper(trim((string)($c['code_no'] ?? ''))),
+                'compd'   => strtoupper(trim((string)($c['compd'] ?? ''))),
                 'length'  => (float)($c['length'] ?? 0),
                 'no'      => (int)($c['no'] ?? 1),
                 'grav'    => (float)($c['grav'] ?? 0),
