@@ -42,13 +42,30 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('name', 'password'), $this->boolean('remember'))) {
+		$credentials = $this->only('name', 'password');
+
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
                 'name' => trans('auth.failed'),
             ]);
         }
+
+		/** @var \App\Models\User $user */
+		$user = Auth::user();
+
+		if ($user->name !== $credentials['name']) {
+			Auth::logout();
+			request()->session()->invalidate();
+			request()->session()->regenerateToken();
+
+			RateLimiter::hit($this->throttleKey());
+
+			throw ValidationException::withMessages([
+				'name' => trans('auth.failed'),
+			]);
+		}
 
         RateLimiter::clear($this->throttleKey());
     }

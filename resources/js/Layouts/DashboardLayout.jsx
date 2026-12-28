@@ -2,6 +2,7 @@ import { useState } from "react";
 import useTheme from "@/Hooks/UseTheme";
 import Sidebar from "@/Components/Sidebar";
 import Dropdown from "@/Components/Dropdown";
+import NotificationMenu from "@/Components/NotificationMenu";
 
 export default function DashboardLayout({ children }) {
     const [open, setOpen] = useState(true);
@@ -21,7 +22,8 @@ export default function DashboardLayout({ children }) {
                     <button onClick={() => setOpen(!open)}>☰</button>
 
                     {/* Theme Switcher */}
-                    <div className="space-x-2">
+                    <div className="flex items-center space-x-2">
+                        <NotificationMenu />
                         <button
                             onClick={() => setTheme("light")}
                             className="px-2 text-md"

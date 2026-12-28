@@ -52,9 +52,22 @@ return new class extends Migration
             $table->string('pic_konstruksi');
             $table->string('size_status');
             $table->string('type_drum')->nullable();
+            $table->boolean('is_latest')->default(true);
             $table->text('keterangan')->nullable();
             $table->text('search_text')->nullable();
             $table->timestamps();
+
+            $table->unique(['code', 'status'], 'td_code_status_unique');
+            $table->index(['is_latest', 'code', 'id'], 'idx_td_latest_code_id');
+            $table->index(['code', 'id'], 'idx_td_code_id');
+            $table->index(['status', 'is_latest', 'id'], 'idx_td_status_latest_id');
+            $table->index(['size', 'is_latest', 'id'], 'idx_td_size_latest_id');
+            $table->index(['pattern', 'is_latest', 'id'], 'idx_td_pattern_latest_id');
+            $table->index(['mold_number', 'is_latest', 'id'], 'idx_td_mold_latest_id');
+            $table->index(['approval_number', 'is_latest', 'id'], 'idx_td_approval_latest_id');
+            $table->index(['type_machine', 'is_latest', 'id'], 'idx_td_type_machine_latest_id');
+            $table->index(['size_status', 'is_latest', 'id'], 'idx_td_size_status_latest_id');
+            $table->index(['created_at', 'is_latest', 'id'], 'idx_td_created_latest_id');
         });
 
         if (DB::connection()->getDriverName() !== 'mysql') {

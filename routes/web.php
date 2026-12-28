@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
@@ -9,8 +10,6 @@ use App\Http\Controllers\UserController;
 // use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Spatie\Permission\Models\Role;
 
 // Route::get('/', function () {
 //     return Inertia::render('Welcome', [
@@ -33,8 +32,14 @@ Route::group(['middleware' => ['auth', 'verified']], function () {
 	Route::get('/tire-description/export', [TireDescController::class, 'export'])
     ->name('tire-description.export');
 
-	Route::get('/request-new-user-list', [UserController::class, 'reqNewUserList'])->name('request-new-users.list');
-	Route::patch('/request-new-user/{requestNewUser}', [UserController::class, 'reqNewUserApprove'])->name('req-new-user.approve');
+	Route::get('/request-new-user-list', [UserController::class, 'reqNewUserList'])
+        ->middleware('role:Tech Spec')
+        ->name('request-new-users.list');
+	Route::patch('/request-new-user/{requestNewUser}', [UserController::class, 'reqNewUserApprove'])
+        ->middleware('role:Tech Spec')
+        ->name('req-new-user.approve');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
 
 	// Route Role & Permission
 	Route::resource('/permissions', PermissionController::class);
@@ -48,18 +53,6 @@ Route::group(['middleware' => ['auth', 'verified']], function () {
 		Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 	});
 });
-
-
-// Route without middleware
-Route::get('/request-new-user', function () {
-	$roles = Role::select('id', 'name')->get();
-	return Inertia::render('Auth/RequestNewUser', [
-		'roles' => $roles
-	]);
-	})->name('ReqNewUser');
-
-Route::post('/request-new-user', [UserController::class, 'reqNewUser'])->name('ReqNewUser.submit');
-
 require __DIR__.'/auth.php';
 require __DIR__.'/reportPdm.php';
 require __DIR__.'/masterspec.php';

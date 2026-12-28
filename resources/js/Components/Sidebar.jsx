@@ -850,17 +850,23 @@ export default function Sidebar({ open }) {
                             Report
                         </Link>
                     )}
-                    <Link
-                        href={route("request-new-users.list")}
-                        className={`block hover:bg-gray-700 p-2 mt-2 rounded ${route().current("request-new-users.*") ? "bg-gray-700" : ""}`}
-                    >
-                        <div className="flex items-center justify-between">
-                            <button type="button">Request New User</button>
-                            <span className="p-1 bg-red-600 w-5 h-5 text-xs font-bold rounded-full flex justify-center items-center">
-                                {requestNewUsers}
-                            </span>
-                        </div>
-                    </Link>
+                    {auth.user?.roles?.some(
+                        (role) => role.name === "Tech Spec",
+                    ) && (
+                        <Link
+                            href={route("request-new-users.list")}
+                            className={`block hover:bg-gray-700 p-2 mt-2 rounded ${route().current("request-new-users.*") ? "bg-gray-700" : ""}`}
+                        >
+                            <div className="flex items-center justify-between">
+                                <span>Request New User</span>
+                                {requestNewUsers > 0 && (
+                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-600 p-1 text-xs font-bold">
+                                        {requestNewUsers}
+                                    </span>
+                                )}
+                            </div>
+                        </Link>
+                    )}
                 </nav>
             </div>
         </aside>

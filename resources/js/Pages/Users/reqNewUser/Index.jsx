@@ -5,10 +5,12 @@ import { Link, router, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 
 export default function ReqNewUserList({ message }) {
-    const { reqNewUsers } = usePage().props;
+    const { reqNewUsers, errors, auth } = usePage().props;
     const [newUsers, setNewUsers] = useState(reqNewUsers);
     const [searchTerm, setSearchTerm] = useState("");
     const [keyword, setKeyword] = useState("");
+
+    console.log(auth.user.name);
 
     useEffect(() => {
         setNewUsers(reqNewUsers);
@@ -80,6 +82,11 @@ export default function ReqNewUserList({ message }) {
                             {message && (
                                 <div className="mb-4 px-4 py-2 bg-green-600 text-white rounded-md">
                                     {message}
+                                </div>
+                            )}
+                            {errors.requestNewUser && (
+                                <div className="mb-4 px-4 py-2 bg-red-600 text-white rounded-md">
+                                    {errors.requestNewUser}
                                 </div>
                             )}
                             <table className="min-w-full text-sm text-left">

@@ -6,7 +6,7 @@ import GuestLayout from "@/Layouts/GuestLayout";
 import { Head, Link, useForm } from "@inertiajs/react";
 import { useState } from "react";
 
-export default function Login({ status, canResetPassword }) {
+export default function Login({ status }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         name: "",
         password: "",
@@ -108,24 +108,12 @@ export default function Login({ status, canResetPassword }) {
                 </div>
 
                 <div className="mt-4 flex items-center justify-end">
-                    {canResetPassword && (
-                        <Link
-                            href={route("password.request")}
-                            className="rounded-md text-sm text-black underline hover:text-black focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-black dark:hover:text-black dark:focus:ring-offset-gray-800"
-                        >
-                            Forgot your password ?
-                        </Link>
-                    )}
-
-                    {/* Request New User */}
-                    <span className="ml-4">
-                        <Link
-                            href={route("ReqNewUser")}
-                            className="rounded-md text-sm text-black underline hover:text-black focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-black dark:hover:text-black dark:focus:ring-offset-gray-800"
-                        >
-                            Request New User
-                        </Link>
-                    </span>
+                    <Link
+                        href={route("register")}
+                        className="rounded-md text-sm text-black underline hover:text-black focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-black dark:hover:text-black dark:focus:ring-offset-gray-800"
+                    >
+                        Don't have an account yet?
+                    </Link>
                 </div>
             </form>
         </GuestLayout>

@@ -23,7 +23,7 @@ export default function GuestLayout({ children }) {
             </div>
             <div className="grid h-screen overflow-hidden grid-cols-10">
                 {/* Kolom Kiri: Gambar Background 1 */}
-                <div className="relative col-span-10 h-full min-h-0 overflow-hidden lg:col-span-7 lg:block">
+                <div className="hidden lg:relative col-span-10 h-full min-h-0 overflow-hidden lg:col-span-7 lg:block">
                     <img
                         src="/images/Baground1_Login.jpg"
                         alt="Background Login 1"

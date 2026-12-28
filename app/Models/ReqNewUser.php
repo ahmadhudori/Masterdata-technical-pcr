@@ -11,8 +11,13 @@ class ReqNewUser extends Model
     protected $fillable = [
         'name',
         'email',
+        'password',
         'role',
         'approved',
+    ];
+
+    protected $hidden = [
+        'password',
     ];
 
     protected $casts = [

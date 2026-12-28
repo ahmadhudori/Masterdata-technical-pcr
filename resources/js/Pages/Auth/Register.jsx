@@ -4,7 +4,6 @@ import TextInput from "@/Components/TextInput";
 import GuestLayout from "@/Layouts/GuestLayout";
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import Select2 from "@/Components/Select2";
-import Swal from "sweetalert2";
 
 export default function Register() {
     const { roles } = usePage().props;
@@ -38,15 +37,6 @@ export default function Register() {
         e.preventDefault();
 
         post(route("register"), {
-            onSuccess: () => {
-                Swal.fire({
-                    title: "Success!",
-                    text: "Data created successfully!",
-                    icon: "success",
-                    showConfirmButton: false,
-                    timer: 1500,
-                });
-            },
             onFinish: () => reset("password", "password_confirmation"),
         });
     };
@@ -133,13 +123,12 @@ export default function Register() {
                     />
                 </div>
 
-                {/* Role */}
                 <div className="mt-4">
                     <InputLabel value="Role" />
                     <Select2
                         onChange={handleSelectedRoles}
                         options={formattedRoles}
-                        placeholder="Pilih Role..."
+                        placeholder="Choose a role..."
                         isMulti={false}
                     />
                     <InputError
@@ -153,7 +142,7 @@ export default function Register() {
                     className="mt-4 w-full bg-teal-500 flex justify-center items-center px-4 py-2 rounded-md font-medium text-white text-lg hover:bg-sky-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     disabled={processing}
                 >
-                    Register
+                    Submit request
                 </button>
 
                 <div className="mt-4 flex items-center justify-end">
@@ -161,7 +150,7 @@ export default function Register() {
                         href={route("login")}
                         className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-gray-400 dark:hover:text-gray-100 dark:focus:ring-offset-gray-800"
                     >
-                        Already registered?
+                        Already have an account? Log in
                     </Link>
                 </div>
             </form>
