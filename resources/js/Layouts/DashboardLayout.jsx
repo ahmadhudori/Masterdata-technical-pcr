@@ -3,6 +3,7 @@ import useTheme from "@/Hooks/UseTheme";
 import Sidebar from "@/Components/Sidebar";
 import Dropdown from "@/Components/Dropdown";
 import NotificationMenu from "@/Components/NotificationMenu";
+import NotificationToast from "@/Components/NotificationToast";
 
 export default function DashboardLayout({ children }) {
     const [open, setOpen] = useState(true);
@@ -72,6 +73,7 @@ export default function DashboardLayout({ children }) {
                     {children}
                 </main>
             </div>
+            <NotificationToast />
         </div>
     );
 }

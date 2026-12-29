@@ -52,7 +52,9 @@ export default function Sidebar({ open }) {
 
         const channel = window.Echo.channel("dashboard-users");
         const handler = (event) => {
-            setRequestNewUsers(event.pending);
+            if (typeof event?.pending === "number") {
+                setRequestNewUsers(event.pending);
+            }
         };
 
         channel.listen(".approval.updated", handler);
@@ -348,17 +350,40 @@ export default function Sidebar({ open }) {
                                                                 route: "compound.index",
                                                             },
                                                         ].map((item) => {
-                                                            const canAccess = auth.user?.roles?.[0]?.name === "Tech Spec";
-                                                            const hasRoute = canAccess && route().has(item.route);
-                                                            const targetHref = hasRoute ? route(item.route) : "#";
-                                                            const isActive = hasRoute && route().current(item.route);
+                                                            const canAccess =
+                                                                auth.user
+                                                                    ?.roles?.[0]
+                                                                    ?.name ===
+                                                                "Tech Spec";
+                                                            const hasRoute =
+                                                                canAccess &&
+                                                                route().has(
+                                                                    item.route,
+                                                                );
+                                                            const targetHref =
+                                                                hasRoute
+                                                                    ? route(
+                                                                          item.route,
+                                                                      )
+                                                                    : "#";
+                                                            const isActive =
+                                                                hasRoute &&
+                                                                route().current(
+                                                                    item.route,
+                                                                );
 
                                                             return (
                                                                 <Link
-                                                                    key={item.name}
-                                                                    href={targetHref}
+                                                                    key={
+                                                                        item.name
+                                                                    }
+                                                                    href={
+                                                                        targetHref
+                                                                    }
                                                                     className={`block rounded p-2 text-sm hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•'] ${
-                                                                        isActive ? "bg-gray-600 text-white font-semibold" : "text-gray-300"
+                                                                        isActive
+                                                                            ? "bg-gray-600 text-white font-semibold"
+                                                                            : "text-gray-300"
                                                                     }`}
                                                                 >
                                                                     {item.name}

@@ -35,67 +35,72 @@ class RegisteredUserController extends Controller
         return Inertia::render('Auth/Register', ['roles' => $roles]);
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
     public function store(Request $request): RedirectResponse
-    {
-        $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'min:3',
-                'max:255',
-                Rule::unique('users', 'name'),
-                Rule::unique('req_new_users', 'name')->where(
-                    fn ($query) => $query->where('approved', false)->whereNotNull('password')
-                ),
-            ],
-            'email' => ['required', 'string', 'lowercase', 'email:dns', 'max:255'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'selectedRoles' => ['required', 'array', 'size:1'],
-            'selectedRoles.*' => [
-                'required',
-                'string',
-                Rule::exists('roles', 'name')->where('guard_name', 'web'),
-            ],
-        ]);
+	{
+		$request->validate([
+			'name' => [
+				'required',
+				'string',
+				'min:3',
+				'max:255',
+				Rule::unique('users', 'name'),
+				Rule::unique('req_new_users', 'name')->where(
+					fn ($query) => $query->where('approved', false)->whereNotNull('password')
+				),
+			],
+			'email' => ['required', 'string', 'lowercase', 'email:dns', 'max:255'],
+			'password' => ['required', 'confirmed', Rules\Password::defaults()],
+			'selectedRoles' => ['required', 'array', 'size:1'],
+			'selectedRoles.*' => [
+				'required',
+				'string',
+				Rule::exists('roles', 'name')->where('guard_name', 'web'),
+			],
+		]);
 
-        $requestNewUser = DB::transaction(function () use ($request) {
-            $requestNewUser = ReqNewUser::create([
-                'name' => $request->string('name')->toString(),
-                'email' => $request->string('email')->toString(),
-                'password' => Hash::make($request->string('password')->toString()),
-                'role' => $request->input('selectedRoles.0'),
-                'approved' => false,
-            ]);
+		$requestNewUser = DB::transaction(function () use ($request) {
+			$createdRequest = ReqNewUser::create([
+				'name' => $request->string('name')->toString(),
+				'email' => $request->string('email')->toString(),
+				'password' => Hash::make($request->string('password')->toString()),
+				'role' => $request->input('selectedRoles.0'),
+				'approved' => false,
+			]);
 
-            $reviewers = User::role('Tech Spec')->get();
-            if ($reviewers->isEmpty()) {
-                throw new \RuntimeException('No active Tech Spec reviewer is available for registration requests.');
-            }
+			$reviewers = User::role('Tech Spec')->get();
+			if ($reviewers->isEmpty()) {
+				throw new \RuntimeException('No active Tech Spec reviewer is available for registration requests.');
+			}
 
-            Notification::send($reviewers, NewUserRequestNotification::forRequest($requestNewUser));
+			$notification = NewUserRequestNotification::forRequest($createdRequest);
+			Notification::send($reviewers, $notification);
 
-            return $requestNewUser;
-        });
+			return $createdRequest;
+		});
 
-        $this->broadcastRequestCounts();
+		$this->broadcastRequestCounts($requestNewUser);
 
-        return redirect()->route('login')->with(
-            'status',
-            'Your registration request has been submitted and is waiting for Tech Spec approval.'
-        );
-    }
+		return redirect()->route('login')->with(
+			'status',
+			'Your registration request has been submitted and is waiting for Tech Spec approval.'
+		);
+	}
 
-    private function broadcastRequestCounts(): void
-    {
-        $approved = ReqNewUser::where('approved', true)->count();
-        $pending = ReqNewUser::where('approved', false)->count();
-        $total = ReqNewUser::count();
+	private function broadcastRequestCounts(ReqNewUser $requestNewUser): void
+	{
+		$approved = ReqNewUser::where('approved', true)->count();
+		$pending = ReqNewUser::where('approved', false)->count();
+		$total = ReqNewUser::count();
 
-        broadcast(new UserApprovalUpdated($approved, $pending, $total));
-    }
+		broadcast(new UserApprovalUpdated(
+			approved: $approved,
+			pending: $pending,
+			total: $total,
+			type: 'new_user_request',
+			name: $requestNewUser->name,
+			role: $requestNewUser->role,
+			message: 'User baru mengajukan akses akun.',
+			notificationId: null,
+		));
+	}
 }

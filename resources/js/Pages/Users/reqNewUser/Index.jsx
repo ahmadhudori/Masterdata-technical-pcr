@@ -22,7 +22,7 @@ export default function ReqNewUserList({ message }) {
         const channel = window.Echo.channel("dashboard-users");
         const handler = () => {
             router.reload({
-                only: ["reqNewUsers"],
+                only: ["reqNewUsers", "pendingReqNewUsersCount"],
                 preserveScroll: true,
                 preserveState: true,
             });

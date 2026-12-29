@@ -14,38 +14,42 @@ class UserApprovalUpdated implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-	public int $approved;
-	public int $pending;
-	public int $total;
-
     /**
      * Create a new event instance.
      */
     public function __construct(
-		int $approved,
-		int $pending,
-		int $total
+		public int $approved,
+		public int $pending,
+		public int $total,
+		public string $type = 'approved', // 'new_user_request' | 'approved'
+        public ?string $name = null,
+        public ?string $role = null,
+        public ?string $message = null,
+        public ?string $notificationId = null,
 	)
-    {
-        $this->approved = $approved;
-		$this->pending = $pending;
-		$this->total = $total;
-    }
+    {}
 
-    /**
-     * Get the channels the event should broadcast on.
-     *
-     * @return array<int, Channel>
-     */
-    public function broadcastOn(): array
+    public function broadcastOn(): Channel
     {
-        return [
-            new Channel('dashboard-users'),
-        ];
+        return new Channel('dashboard-users');
     }
 
 	public function broadcastAs(): string
 	{
 		return 'approval.updated';
 	}
+
+	public function broadcastWith(): array
+    {
+        return [
+            'approved' => $this->approved,
+            'pending' => $this->pending,
+            'total' => $this->total,
+            'type' => $this->type,
+            'name' => $this->name,
+            'role' => $this->role,
+            'message' => $this->message,
+            'notification_id' => $this->notificationId,
+        ];
+    }
 }
