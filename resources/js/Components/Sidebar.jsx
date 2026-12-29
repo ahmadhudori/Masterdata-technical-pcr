@@ -444,22 +444,40 @@ export default function Sidebar({ open }) {
                                                         )}
                                                     </span>
                                                 </button>
-                                                <AnimatedDropdown
-                                                    open={openRpmRs}
-                                                >
+                                               <AnimatedDropdown open={openRpmRs}>
                                                     <div className="ml-3 border-l border-gray-500 pl-2">
                                                         {[
-                                                            "RPM & RS Tread",
-                                                            "RPM & RS Sidewall",
-                                                        ].map((item) => (
-                                                            <Link
-                                                                key={item}
-                                                                href="#"
-                                                                className="block rounded px-3 py-2 text-sm text-gray-300 hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•']"
-                                                            >
-                                                                {item}
-                                                            </Link>
-                                                        ))}
+                                                            {
+                                                                name: "RPM & RS Tread",
+                                                                route: "order-die-tread-rpm.index",
+                                                                pattern: "order-die-tread-rpm.*",
+                                                            },
+                                                            {
+                                                                name: "RPM & RS Sidewall",
+                                                                route: null,
+                                                                pattern: null,
+                                                            },
+                                                        ].map((item) => {
+                                                            const hasRoute = Boolean(item.route) && route().has(item.route);
+                                                            const targetHref = hasRoute ? route(item.route) : "#";
+                                                            const isActive =
+                                                                hasRoute &&
+                                                                route().current(item.pattern || item.route);
+
+                                                            return (
+                                                                <Link
+                                                                    key={item.name}
+                                                                    href={targetHref}
+                                                                    className={`block rounded px-3 py-2 text-sm hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•'] ${
+                                                                        isActive
+                                                                            ? "bg-gray-600 text-white font-semibold"
+                                                                            : "text-gray-300"
+                                                                    }`}
+                                                                >
+                                                                    {item.name}
+                                                                </Link>
+                                                            );
+                                                        })}
                                                     </div>
                                                 </AnimatedDropdown>
                                             </div>
@@ -650,43 +668,46 @@ export default function Sidebar({ open }) {
                                         </span>
                                     </button>
                                     <AnimatedDropdown open={openOrder}>
-                                        <div className="ml-3 border-l border-gray-500 pl-2">
-                                            {[
-                                                {
-                                                    name: "Die Tread",
-                                                    route: "order-die-tread.index",
-                                                },
-                                                {
-                                                    name: "Die Sidewall",
-                                                    route: "order-die-sidewall.index",
-                                                },
-                                                {
-                                                    name: "Die Apex",
-                                                    route: "order-die-apex.index",
-                                                },
-                                                {
-                                                    name: "Order Material",
-                                                    route: "order-die-material.index",
-                                                },
-                                            ].map((item) => (
+                                    <div className="ml-3 border-l border-gray-500 pl-2">
+                                        {[
+                                            {
+                                                name: "Die Tread",
+                                                route: "order-die-tread.index",
+                                            },
+                                            {
+                                                name: "Die Sidewall",
+                                                route: "order-die-sidewall.index",
+                                            },
+                                            {
+                                                name: "Die Apex",
+                                                route: "order-die-apex.index",
+                                            },
+                                            {
+                                                name: "Order Material",
+                                                route: "order-die-material.index",
+                                            },
+                                        ].map((item) => {
+                                            const canAccess = auth.user?.roles?.[0]?.name === "Tech Spec";
+                                            const hasRoute = canAccess && route().has(item.route);
+                                            const targetHref = hasRoute ? route(item.route) : "#";
+                                            const isActive = hasRoute && route().current(item.route);
+
+                                            return (
                                                 <Link
                                                     key={item.name}
-                                                    href={
-                                                        auth.user.roles[0]
-                                                            .name ===
-                                                        "Tech Spec"
-                                                            ? route(
-                                                                  "order-die-sidewall.index",
-                                                              )
-                                                            : "#"
-                                                    }
-                                                    className="block rounded px-3 py-2 text-sm text-gray-300 hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•']"
+                                                    href={targetHref}
+                                                    className={`block rounded px-3 py-2 text-sm hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•'] ${
+                                                        isActive
+                                                            ? "bg-gray-600 text-white font-semibold"
+                                                            : "text-gray-300"
+                                                    }`}
                                                 >
                                                     {item.name}
                                                 </Link>
-                                            ))}
-                                        </div>
-                                    </AnimatedDropdown>
+                                            );
+                                        })}
+                                    </div>
+                                </AnimatedDropdown>
                                 </div>
                                 <div className="bg-gray-700 shadow-md rounded relative">
                                     <button
