@@ -127,8 +127,8 @@ class TreadRepository
             'h.updated_at',
         ]);
 
-        if ($kw !== '') {
-            $like = '%' . $kw . '%';
+       if ($kw !== '') {
+            $like = '%' . $this->escapeLikePrefix($kw) . '%';
             $query->where(function ($q) use ($like) {
                 $q->where('h.die_no', 'LIKE', $like)
                     ->orWhere('h.code_no', 'LIKE', $like)
@@ -414,17 +414,113 @@ class TreadRepository
         return $specId;
     }
 
+   /** Mencari DIE NO. lain di database yang memiliki 3 parameter identik (GA, Lebar, & COMP'D) */
+    private function findDuplicateDieByIdentity(string $contourHash, string $compSig, string $excludeDieNo): ?object
+    {
+        $candidates = DB::table('table_tread_spec')
+            ->select(['id', 'die_no', 'code_no'])
+            ->where('contour_hash', $contourHash)
+            ->where('die_no', '!=', $excludeDieNo)
+            ->get();
+
+        if ($candidates->isEmpty()) return null;
+
+        $candidateIds = $candidates->pluck('id')->map(static fn($v): int => (int)$v)->all();
+        $compParts    = [];
+
+        foreach (array_chunk($candidateIds, 500) as $idChunk) {
+            $rows = DB::table('table_tread_spec_compd')
+                ->select(['spec_id', 'comp_key', 'compd_code'])
+                ->whereIn('spec_id', $idChunk)
+                ->get();
+
+            foreach ($rows as $r) {
+                $sid               = (int)$r->spec_id;
+                $key               = strtolower(trim((string)$r->comp_key));
+                $compd             = strtoupper(trim((string)$r->compd_code));
+                $compParts[$sid][] = "{$key}:{$compd}";
+            }
+        }
+
+        foreach ($candidates as $row) {
+            $parts = $compParts[(int)$row->id] ?? [];
+            sort($parts);
+            if (implode('|', $parts) === $compSig) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /** Memperbarui data non-kontur & non-COMPD (Length, NO., Marking, Groove, Extruder) tanpa mengubah spec_id */
+    private function updateSpecRecord(int $specId, array $data, array $calcResult, string $contourHash, Carbon $now): void
+    {
+        $codeNo         = strtoupper(trim((string)($data['meta']['code_no'] ?? '')));
+        $tType          = (($data['tread_type'] ?? 'symmetric') === 'asymmetric') ? 'asymmetric' : 'symmetric';
+        $tableRows      = array_values($calcResult['table_rows'] ?? []);
+        $markingSummary = $this->buildMarkingSummary($calcResult);
+        $mk             = $data['marking'] ?? [];
+
+        DB::table('table_tread_spec')
+            ->where('id', $specId)
+            ->update([
+                'tread_type'      => $tType,
+                'cap_extruder'    => (string)($data['meta']['cap_extruder'] ?? '200'),
+                'comp_count'      => count($tableRows),
+                'total_width_mm'  => round((float)$calcResult['total_width'], 2),
+                'crown_width_mm'  => round((float)$calcResult['crown_width'], 2),
+                'ut_width_mm'     => round((float)$calcResult['ut_width'], 2),
+                'base_width_mm'   => round((float)$calcResult['base_width'], 2),
+                'total_area_cm2'  => round((float)$calcResult['total_area_cm2'], 3),
+                'total_weight_kg' => round((float)$calcResult['total_weight_kg'], 3),
+                'marking_enabled' => !empty($mk['enabled']) ? 1 : 0,
+                'marking_side'    => (($mk['side'] ?? 'right') === 'left') ? 'left' : 'right',
+                'marking_summary' => $markingSummary,
+                'contour_hash'    => $contourHash,
+                'marking_json'    => json_encode($mk, JSON_UNESCAPED_UNICODE),
+                'updated_at'      => $now,
+            ]);
+
+        DB::table('table_tread_spec_compd')->where('spec_id', $specId)->delete();
+
+        $detailRows = [];
+        foreach ($tableRows as $idx => $row) {
+            $detailRows[] = [
+                'spec_id'      => $specId,
+                'sort_order'   => $idx,
+                'comp_key'     => (string)($row['key'] ?? ''),
+                'comp_name'    => (string)($row['name'] ?? ''),
+                'code_no'      => (string)($row['code_no'] ?? $codeNo),
+                'compd_code'   => (string)($row['compd'] ?? ''),
+                'length_mm'    => round((float)($row['length'] ?? 0), 2),
+                'qty_no'       => (int)($row['no'] ?? 1),
+                'grav'         => round((float)($row['grav'] ?? 0), 4),
+                'width_mm'     => round((float)($row['width_mm'] ?? 0), 2),
+                'sec_area_cm2' => round((float)($row['sec_area_cm2'] ?? 0), 3),
+                'volume_cc'    => round((float)($row['volume_cc'] ?? 0), 3),
+                'weight_kg'    => round((float)($row['weight_kg'] ?? 0), 3),
+            ];
+        }
+
+        if (!empty($detailRows)) {
+            DB::table('table_tread_spec_compd')->insert($detailRows);
+        }
+    }
+
     /**
-     * Menyimpan spesifikasi Tread (Header + Detail) dengan aturan validasi revisi manual:
-     * 1. Format DIE NO. wajib PREFIX-ANGKA; DIE baru wajib berakhiran -0.
-     * 2. Perubahan COMP'D wajib menggunakan DIE NO. baru (-0).
-     * 3. Perubahan kontur pada seri DIE sama wajib menaikkan revisi secara manual.
-     * 4. Kenaikan revisi pada DIE yang dipakai multi CODE NO. meminta konfirmasi propagasi.
+     * Menyimpan spesifikasi Tread (Header + Detail) dengan aturan final:
+     * 1. Format DIE NO. wajib PREFIX-ANGKA; DIE baru wajib diawali -0.
+     * 2. Identitas DIE NO. ditentukan oleh 3 parameter: GA, Lebar (kontur), & COMP'D.
+     * 3. Perubahan GA, Lebar, atau COMP'D wajib menaikkan revisi DIE NO. secara manual
+     *    (dan wajib ikut memperbarui seluruh CODE NO. lain yang memakai revisi sebelumnya).
+     * 4. Perubahan selain 3 parameter (Length, NO., Marking, Groove, Extruder) pada (DIE NO., CODE NO.)
+     *    yang sama diperbolehkan langsung update tanpa naik revisi.
+     * 5. Dua DIE NO. berbeda tidak boleh memiliki GA, Lebar, & COMP'D yang ketiganya identik.
      */
     public function saveSpec(
         array $data,
         array $calcResult,
-        bool $forceDuplicateContour = false,
         bool $propagateRevision = false
     ): array {
         $dieNo  = strtoupper(trim((string)($data['meta']['die_no'] ?? '')));
@@ -454,20 +550,47 @@ class TreadRepository
         $contourHash = $this->computeContourHash($data);
         $compSig     = $this->computeCompSignatureFromCalc($calcResult);
 
-        // 2. Cek duplikasi pasangan unik (DIE NO. + CODE NO.)
-        $pairExists = DB::table('table_tread_spec')
+        // 2. Cek apakah pasangan (DIE NO. + CODE NO.) sudah tersimpan di database
+        $existingPair = DB::table('table_tread_spec')
+            ->select(['id', 'contour_hash'])
             ->where('die_no', $dieNo)
             ->where('code_no', $codeNo)
-            ->exists();
+            ->first();
 
-        if ($pairExists) {
-            $nextRev = $this->getNextRevisionDieNo($dieNo);
-            throw new InvalidArgumentException(
-                "DIE NO. '{$dieNo}' dengan CODE NO. '{$codeNo}' sudah ada. Jika ada perubahan GA & Lebar, naikkan revisi menjadi '{$nextRev}'."
-            );
+        if ($existingPair) {
+            $origHash = (string)$existingPair->contour_hash;
+            $origComp = $this->getCompSignatureBySpecId((int)$existingPair->id);
+
+            // Jika GA, Lebar, atau COMP'D berubah -> tolak & minta naik revisi manual
+            if ($origHash !== $contourHash || $origComp !== $compSig) {
+                $nextRev = $this->getNextRevisionDieNo($dieNo);
+                throw new InvalidArgumentException(
+                    "GA, Lebar, atau COMP'D berubah pada DIE NO. '{$dieNo}' ({$codeNo}). Naikkan revisi DIE NO. menjadi '{$nextRev}'."
+                );
+            }
+
+            // GA, Lebar, & COMP'D tetap identik -> izinkan update Length, NO., Marking, Groove, Extruder
+            $now = now();
+            DB::transaction(function () use ($existingPair, $data, $calcResult, $contourHash, $now) {
+                $this->updateSpecRecord((int)$existingPair->id, $data, $calcResult, $contourHash, $now);
+            });
+
+            return [
+                'confirm_propagate_revision' => false,
+                'saved'                      => [
+                    'id'               => (int)$existingPair->id,
+                    'updated'          => true,
+                    'tread_type'       => $tType,
+                    'die_no'           => $dieNo,
+                    'code_no'          => $codeNo,
+                    'next_die_no'      => $this->getNextRevisionDieNo($dieNo),
+                    'propagated_codes' => [],
+                    'saved_at'         => $now->format('Y-m-d H:i'),
+                ],
+            ];
         }
 
-        // 3. Ambil seluruh record pada seri prefix yang sama untuk cek aturan -0, COMP'D, & kontur
+        // 3. Ambil seluruh record pada seri prefix yang sama untuk cek aturan -0, revisi, & 3 parameter identik
         $escapedPrefix = $this->escapeLikePrefix($prefix);
         $seriesRows    = DB::table('table_tread_spec')
             ->select(['id', 'die_no', 'code_no', 'contour_hash'])
@@ -489,22 +612,12 @@ class TreadRepository
                 );
             }
 
-            // Cek apakah kontur identik sudah dipakai DIE NO. lain -> minta konfirmasi 409
-            if (!$forceDuplicateContour) {
-                $dupContourRow = DB::table('table_tread_spec')
-                    ->select(['die_no', 'code_no'])
-                    ->where('contour_hash', $contourHash)
-                    ->where('die_no', '!=', $dieNo)
-                    ->first();
-
-                if ($dupContourRow) {
-                    return [
-                        'confirm_duplicate_contour' => true,
-                        'existing_die_no'           => (string)$dupContourRow->die_no,
-                        'existing_code_no'          => (string)$dupContourRow->code_no,
-                        'message'                   => "Profil lebar & GA kontur ini identik dengan DIE NO. '{$dupContourRow->die_no}' (CODE NO. {$dupContourRow->code_no}). Jika memang berbeda COMP'D dan memakai DIE NO. baru '{$dieNo}', pilih Tetap Simpan.",
-                    ];
-                }
+            // Cek apakah 3 parameter (GA, Lebar, & COMP'D) identik dengan DIE NO. lain
+            $dupDie = $this->findDuplicateDieByIdentity($contourHash, $compSig, $dieNo);
+            if ($dupDie) {
+                throw new InvalidArgumentException(
+                    "Profil GA, Lebar, dan COMP'D identik dengan DIE NO. '{$dupDie->die_no}' (CODE NO. {$dupDie->code_no}). Setiap DIE NO. harus memiliki perbedaan pada GA, Lebar, atau COMP'D — atau gunakan DIE NO. '{$dupDie->die_no}'."
+                );
             }
         } else {
             // Seri DIE sudah pernah ada di database
@@ -523,15 +636,6 @@ class TreadRepository
                 }
             }
 
-            // Cek kesamaan daftar COMP'D terhadap referensi seri ini
-            $refRow     = $sameDieRow ?? $latestRow;
-            $refCompSig = $this->getCompSignatureBySpecId((int)$refRow->id);
-            if ($refCompSig !== '' && $refCompSig !== $compSig) {
-                throw new InvalidArgumentException(
-                    "Daftar COMP'D berbeda dari DIE NO. '{$refRow->die_no}'. Perubahan COMP'D harus menggunakan DIE NO. baru."
-                );
-            }
-
             if ($sameDieRow) {
                 // Cegah penambahan CODE NO. baru ke revisi lama jika sudah ada revisi lebih baru
                 if ($rev < $maxRev) {
@@ -540,15 +644,19 @@ class TreadRepository
                     );
                 }
 
-                // Memakai DIE NO. yang sudah ada untuk CODE NO. lain -> kontur wajib identik
-                if ((string)$sameDieRow->contour_hash !== '' && (string)$sameDieRow->contour_hash !== $contourHash) {
+                // Memakai DIE NO. yang sama untuk CODE NO. lain -> 3 parameter (GA, Lebar, COMP'D) wajib identik
+                $sameDieCompSig = $this->getCompSignatureBySpecId((int)$sameDieRow->id);
+                $contourChanged = ((string)$sameDieRow->contour_hash !== '' && (string)$sameDieRow->contour_hash !== $contourHash);
+                $compChanged    = ($sameDieCompSig !== '' && $sameDieCompSig !== $compSig);
+
+                if ($contourChanged || $compChanged) {
                     $nextRev = $this->getNextRevisionDieNo($dieNo);
                     throw new InvalidArgumentException(
-                        "Kontur berubah dari DIE NO. '{$dieNo}' (CODE NO. {$sameDieRow->code_no}). Naikkan revisi DIE NO. menjadi '{$nextRev}'."
+                        "GA, Lebar, atau COMP'D berbeda dari DIE NO. '{$dieNo}' (CODE NO. {$sameDieRow->code_no}). Naikkan revisi DIE NO. menjadi '{$nextRev}'."
                     );
                 }
             } else {
-                // Menyimpan nomor revisi baru pada seri yang sudah ada
+                // Menyimpan nomor revisi baru pada seri yang sudah ada (misal -0 -> -1)
                 $expectedRev = $maxRev + 1;
                 if ($rev !== $expectedRev) {
                     throw new InvalidArgumentException(
@@ -556,13 +664,23 @@ class TreadRepository
                     );
                 }
 
-                if ($latestRow && (string)$latestRow->contour_hash === $contourHash) {
+                // Minimal 1 dari 3 parameter (GA, Lebar, atau COMP'D) wajib berubah dibanding revisi terakhir
+                $latestCompSig = $this->getCompSignatureBySpecId((int)$latestRow->id);
+                if ((string)$latestRow->contour_hash === $contourHash && $latestCompSig === $compSig) {
                     throw new InvalidArgumentException(
-                        "Profil kontur & COMP'D masih sama dengan revisi terakhir '{$latestRow->die_no}'. Tidak perlu naik revisi — gunakan '{$latestRow->die_no}'."
+                        "GA, Lebar, dan COMP'D masih sama dengan revisi terakhir '{$latestRow->die_no}'. Tidak perlu naik revisi — gunakan '{$latestRow->die_no}'."
                     );
                 }
 
-                // Cek CODE NO. lain yang masih memakai revisi terakhir (sebelum naik revisi ini)
+                // Pastikan kombinasi 3 parameter revisi baru tidak identik dengan DIE NO. lain yang sudah ada
+                $dupDie = $this->findDuplicateDieByIdentity($contourHash, $compSig, $dieNo);
+                if ($dupDie) {
+                    throw new InvalidArgumentException(
+                        "Profil GA, Lebar, dan COMP'D revisi '{$dieNo}' identik dengan DIE NO. '{$dupDie->die_no}' (CODE NO. {$dupDie->code_no}). Setiap DIE NO. harus memiliki perbedaan."
+                    );
+                }
+
+                // Cek CODE NO. lain yang masih memakai revisi terakhir (wajib ikut diperbarui)
                 $prevDieNo   = (string)$latestRow->die_no;
                 $siblingRows = $seriesRows->filter(
                     static fn($r): bool => strcasecmp(trim((string)$r->die_no), $prevDieNo) === 0
@@ -577,7 +695,7 @@ class TreadRepository
                             'prev_die_no'                => $prevDieNo,
                             'new_die_no'                 => $dieNo,
                             'sibling_codes'              => $siblingCodes,
-                            'message'                    => "DIE NO. revisi sebelumnya ('{$prevDieNo}') juga dipakai oleh CODE NO.: " . implode(', ', $siblingCodes) . ". Ikut naikkan revisi semua CODE NO. tersebut ke '{$dieNo}'? (Length & Marking masing-masing tetap sama.)",
+                            'message'                    => "DIE NO. '{$prevDieNo}' juga dipakai oleh CODE NO.: " . implode(', ', $siblingCodes) . ". Seluruh CODE NO. tersebut wajib ikut diperbarui ke '{$dieNo}' (Length, Marking, & Groove masing-masing tetap dipertahankan).",
                         ];
                     }
 
@@ -592,15 +710,14 @@ class TreadRepository
         $savedId = DB::transaction(function () use ($data, $calcResult, $contourHash, $now, $siblingIdsToPropagate, $dieNo, &$propagatedCodes) {
             $primaryId = $this->insertSpecRecord($data, $calcResult, $contourHash, $now);
 
-            // Propagasi revisi baru ke CODE NO. lain yang memakai revisi sebelumnya
+            // Propagasi revisi baru ke seluruh CODE NO. lain yang memakai revisi sebelumnya
             foreach ($siblingIdsToPropagate as $sibId) {
                 $sibSpec = $this->getSpecById($sibId);
                 if (!$sibSpec) continue;
 
-                $sibCode = trim((string)($sibSpec['meta']['code_no'] ?? ''));
+                $sibCode = strtoupper(trim((string)($sibSpec['meta']['code_no'] ?? '')));
                 if ($sibCode === '') continue;
 
-                // Cek jaga-jaga agar tidak duplikat
                 $already = DB::table('table_tread_spec')
                     ->where('die_no', $dieNo)
                     ->where('code_no', $sibCode)
@@ -612,11 +729,16 @@ class TreadRepository
                 $sibPayload['meta']['code_no'] = $sibCode;
                 $sibPayload['marking']         = $sibSpec['marking'] ?? $data['marking'];
 
+                // Ambil Length asli Cap Tread milik sibling sebagai fallback bila revisi baru menambah lapisan
+                $sibCapLen = (float)($sibSpec['compounds']['cap']['length'] ?? 0);
+
                 foreach (['ant', 'base', 'cap', 'ut', 'wt'] as $ck) {
-                    $origComp                           = $sibSpec['compounds'][$ck] ?? [];
+                    $origComp                                = $sibSpec['compounds'][$ck] ?? [];
                     $sibPayload['compounds'][$ck]['code_no'] = $sibCode;
                     if (!empty($origComp['length']) && (float)$origComp['length'] > 0) {
                         $sibPayload['compounds'][$ck]['length'] = (float)$origComp['length'];
+                    } elseif ($sibCapLen > 0) {
+                        $sibPayload['compounds'][$ck]['length'] = $sibCapLen;
                     }
                     if (!empty($origComp['no']) && (int)$origComp['no'] > 0) {
                         $sibPayload['compounds'][$ck]['no'] = (int)$origComp['no'];
@@ -634,10 +756,10 @@ class TreadRepository
         });
 
         return [
-            'confirm_duplicate_contour'  => false,
             'confirm_propagate_revision' => false,
             'saved'                      => [
                 'id'               => $savedId,
+                'updated'          => false,
                 'tread_type'       => $tType,
                 'die_no'           => $dieNo,
                 'code_no'          => $codeNo,
@@ -652,5 +774,153 @@ class TreadRepository
     public function deleteSpec(int $id): bool
     {
         return DB::table('table_tread_spec')->where('id', $id)->delete() > 0;
+    }
+
+    /** Mengambil data lengkap seluruh spesifikasi Tread beserta detail compound untuk Export Excel Format B */
+    public function exportSpecs(string $keyword = '', string $treadType = ''): array
+    {
+        $kw    = trim($keyword);
+        $query = DB::table('table_tread_spec as h')->select([
+            'h.id',
+            'h.tread_type',
+            'h.die_no',
+            'h.code_no',
+            'h.cap_extruder',
+            'h.comp_count',
+            'h.total_width_mm',
+            'h.crown_width_mm',
+            'h.ut_width_mm',
+            'h.base_width_mm',
+            'h.total_area_cm2',
+            'h.total_weight_kg',
+            'h.ut_enabled',
+            'h.ut_ga',
+            'h.base_enabled',
+            'h.base_ga',
+            'h.wt_enabled',
+            'h.crown_stop',
+            'h.wing_same',
+            'h.wt_bottom_r',
+            'h.wt_bottom_l',
+            'h.wt_tip_ga',
+            'h.antenna_enabled',
+            'h.antenna_mode',
+            'h.antenna_offset_cl',
+            'h.antenna_width',
+            'h.marking_enabled',
+            'h.marking_side',
+            'h.marking_summary',
+            'h.segments_json',
+            'h.cap_gas_json',
+            'h.marking_json',
+            'h.updated_at',
+        ]);
+
+        if ($kw !== '') {
+            $like = '%' . $this->escapeLikePrefix($kw) . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('h.die_no', 'LIKE', $like)
+                    ->orWhere('h.code_no', 'LIKE', $like)
+                    ->orWhere('h.marking_summary', 'LIKE', $like)
+                    ->orWhereExists(function ($sub) use ($like) {
+                        $sub->select(DB::raw(1))
+                            ->from('table_tread_spec_compd as d')
+                            ->whereColumn('d.spec_id', 'h.id')
+                            ->where('d.compd_code', 'LIKE', $like);
+                    });
+            });
+        }
+
+        if ($treadType === 'symmetric' || $treadType === 'asymmetric') {
+            $query->where('h.tread_type', $treadType);
+        }
+
+        $headers = $query->orderBy('h.die_no', 'asc')
+            ->orderBy('h.code_no', 'asc')
+            ->orderBy('h.id', 'asc')
+            ->get();
+
+        if ($headers->isEmpty()) return [];
+
+        // Ambil seluruh detail compound secara batch (chunk 500 agar aman untuk batas parameter SQL Server)
+        $specIds     = $headers->pluck('id')->map(static fn($v): int => (int)$v)->all();
+        $compsBySpec = [];
+
+        foreach (array_chunk($specIds, 500) as $idChunk) {
+            $rows = DB::table('table_tread_spec_compd')
+                ->select([
+                    'spec_id', 'sort_order', 'comp_key', 'comp_name', 'code_no',
+                    'compd_code', 'length_mm', 'qty_no', 'grav', 'width_mm',
+                    'sec_area_cm2', 'volume_cc', 'weight_kg',
+                ])
+                ->whereIn('spec_id', $idChunk)
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('id', 'asc')
+                ->get();
+
+            foreach ($rows as $r) {
+                $sid                 = (int)$r->spec_id;
+                $compsBySpec[$sid][] = [
+                    'comp_key'     => (string)$r->comp_key,
+                    'comp_name'    => (string)$r->comp_name,
+                    'code_no'      => (string)$r->code_no,
+                    'compd_code'   => (string)$r->compd_code,
+                    'width_mm'     => (float)$r->width_mm,
+                    'length_mm'    => (float)$r->length_mm,
+                    'sec_area_cm2' => (float)$r->sec_area_cm2,
+                    'volume_cc'    => (float)$r->volume_cc,
+                    'weight_kg'    => (float)$r->weight_kg,
+                    'qty_no'       => (int)$r->qty_no,
+                    'grav'         => (float)$r->grav,
+                ];
+            }
+        }
+
+        $result = [];
+        foreach ($headers as $h) {
+            $sid      = (int)$h->id;
+            $segments = json_decode((string)($h->segments_json ?? '[]'), true);
+            $capGas   = json_decode((string)($h->cap_gas_json ?? '[]'), true);
+            $marking  = json_decode((string)($h->marking_json ?? ''), true);
+
+            $result[] = [
+                'id'                => $sid,
+                'tread_type'        => ((string)$h->tread_type === 'asymmetric') ? 'asymmetric' : 'symmetric',
+                'die_no'            => (string)$h->die_no,
+                'code_no'           => (string)$h->code_no,
+                'cap_extruder'      => ((string)$h->cap_extruder === '150') ? '150' : '200',
+                'comp_count'        => (int)$h->comp_count,
+                'total_width_mm'    => (float)$h->total_width_mm,
+                'crown_width_mm'    => (float)$h->crown_width_mm,
+                'ut_width_mm'       => (float)$h->ut_width_mm,
+                'base_width_mm'     => (float)$h->base_width_mm,
+                'total_area_cm2'    => (float)$h->total_area_cm2,
+                'total_weight_kg'   => (float)$h->total_weight_kg,
+                'ut_enabled'        => !empty($h->ut_enabled) ? 1 : 0,
+                'ut_ga'             => (float)$h->ut_ga,
+                'base_enabled'      => !empty($h->base_enabled) ? 1 : 0,
+                'base_ga'           => (float)$h->base_ga,
+                'wt_enabled'        => !empty($h->wt_enabled) ? 1 : 0,
+                'crown_stop'        => (int)$h->crown_stop,
+                'wing_same'         => !empty($h->wing_same) ? 1 : 0,
+                'wt_bottom_r'       => (float)$h->wt_bottom_r,
+                'wt_bottom_l'       => (float)$h->wt_bottom_l,
+                'wt_tip_ga'         => (float)$h->wt_tip_ga,
+                'antenna_enabled'   => !empty($h->antenna_enabled) ? 1 : 0,
+                'antenna_mode'      => (string)($h->antenna_mode ?? 'merge_ut'),
+                'antenna_offset_cl' => (float)$h->antenna_offset_cl,
+                'antenna_width'     => (float)$h->antenna_width,
+                'marking_enabled'   => !empty($h->marking_enabled) ? 1 : 0,
+                'marking_side'      => ((string)$h->marking_side === 'left') ? 'left' : 'right',
+                'marking_summary'   => (string)($h->marking_summary ?? ''),
+                'updated_at_str'    => $this->formatDateTime($h->updated_at ?? null),
+                'segments'          => is_array($segments) ? array_map('floatval', $segments) : [],
+                'cap_gas'           => is_array($capGas) ? array_map('floatval', $capGas) : [],
+                'marking'           => is_array($marking) ? $marking : null,
+                'compounds'         => $compsBySpec[$sid] ?? [],
+            ];
+        }
+
+        return $result;
     }
 }
