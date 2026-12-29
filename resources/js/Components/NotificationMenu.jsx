@@ -1,6 +1,5 @@
-import Dropdown from "./Dropdown";
 import { Link, router, usePage } from "@inertiajs/react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function NotificationMenu() {
     const {
@@ -8,110 +7,107 @@ export default function NotificationMenu() {
         newUserRequestNotifications = [],
         newUserRequestNotificationsCount = 0,
     } = usePage().props;
+    const [open, setOpen] = useState(false);
+    const menuRef = useRef(null);
 
     useEffect(() => {
-        if (!window.Echo) return;
+        if (!open) return;
 
-        const channel = window.Echo.channel("dashboard-users");
-        const refreshNotifications = () => {
-            router.reload({
-                only: [
-                    "newUserRequestNotifications",
-                    "newUserRequestNotificationsCount",
-                ],
-                preserveScroll: true,
-                preserveState: true,
-            });
+        const handleOutsideClick = (event) => {
+            if (menuRef.current && !menuRef.current.contains(event.target)) {
+                setOpen(false);
+            }
         };
 
-        channel.listen(".approval.updated", refreshNotifications);
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                setOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleOutsideClick);
+        document.addEventListener("keydown", handleKeyDown);
 
         return () => {
-            channel.stopListening(".approval.updated", refreshNotifications);
+            document.removeEventListener("mousedown", handleOutsideClick);
+            document.removeEventListener("keydown", handleKeyDown);
         };
-    }, []);
+    }, [open]);
 
     if (!auth.user?.roles?.some((role) => role.name === "Tech Spec")) {
         return null;
     }
 
     return (
-        <div className="relative">
-            <Dropdown>
-                <Dropdown.Trigger>
-                    <button
-                        type="button"
-                        className="relative px-2"
-                        aria-label="Notifications"
-                    >
-                        🔔
-                        {newUserRequestNotificationsCount > 0 && (
-                            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold text-white">
-                                {newUserRequestNotificationsCount}
-                            </span>
-                        )}
-                    </button>
-                </Dropdown.Trigger>
+        <div ref={menuRef} className="relative">
+            <button
+                type="button"
+                onClick={() => setOpen((prev) => !prev)}
+                className="relative px-2"
+                aria-label="Notifications"
+                aria-expanded={open}
+            >
+                🔔
+                {newUserRequestNotificationsCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold text-white">
+                        {newUserRequestNotificationsCount}
+                    </span>
+                )}
+            </button>
 
-                <Dropdown.Content align="right" width="80">
-                    <div className="w-80 max-w-[90vw] p-3 text-gray-800 dark:text-gray-100">
-                        <h2 className="mb-2 font-semibold">Notifications</h2>
+            {open && (
+                <div className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] rounded-md border border-gray-200 bg-white p-3 text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100">
+                    <h2 className="mb-2 font-semibold">Notifications</h2>
 
-                        {newUserRequestNotifications.length === 0 ? (
-                            <p className="text-sm text-gray-500 dark:text-gray-400">
-                                No unread notifications.
-                            </p>
-                        ) : (
-                            <ul className="space-y-3">
-                                {newUserRequestNotifications.map(
-                                    (notification) => (
-                                        <li
-                                            key={notification.id}
-                                            className="border-t border-gray-200 pt-2 text-sm dark:border-gray-700"
+                    {newUserRequestNotifications.length === 0 ? (
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                            No unread notifications.
+                        </p>
+                    ) : (
+                        <ul className="space-y-3">
+                            {newUserRequestNotifications.map((notification) => (
+                                <li
+                                    key={notification.id}
+                                    className="border-t border-gray-200 pt-2 text-sm dark:border-gray-700"
+                                >
+                                    <p>{notification.data.message}</p>
+                                    <p className="mt-1 text-gray-600 dark:text-gray-300">
+                                        {notification.data.name} —{" "}
+                                        {notification.data.role}
+                                    </p>
+                                    <div className="mt-2 flex justify-between">
+                                        <Link
+                                            href={route("notifications.read", {
+                                                notification: notification.id,
+                                                redirect:
+                                                    "request-new-users.list",
+                                            })}
+                                            method="patch"
+                                            as="button"
+                                            onClick={() => setOpen(false)}
+                                            className="text-blue-600 underline dark:text-blue-400"
                                         >
-                                            <p>{notification.data.message}</p>
-                                            <p className="mt-1 text-gray-600 dark:text-gray-300">
-                                                {notification.data.name} —{" "}
-                                                {notification.data.role}
-                                            </p>
-                                            <div className="mt-2 flex justify-between">
-                                                <Link
-                                                    href={route(
-                                                        "notifications.read",
-                                                        {
-                                                            notification:
-                                                                notification.id,
-                                                            redirect:
-                                                                "request-new-users.list",
-                                                        },
-                                                    )}
-                                                    method="patch"
-                                                    as="button"
-                                                    className="text-blue-600 underline dark:text-blue-400"
-                                                >
-                                                    Review requests
-                                                </Link>
-                                                <Link
-                                                    href={route(
-                                                        "notifications.read",
-                                                        notification.id,
-                                                    )}
-                                                    method="patch"
-                                                    as="button"
-                                                    preserveScroll
-                                                    className="text-gray-600 underline dark:text-gray-300"
-                                                >
-                                                    Mark read
-                                                </Link>
-                                            </div>
-                                        </li>
-                                    ),
-                                )}
-                            </ul>
-                        )}
-                    </div>
-                </Dropdown.Content>
-            </Dropdown>
+                                            Review requests
+                                        </Link>
+                                        <Link
+                                            href={route(
+                                                "notifications.read",
+                                                notification.id,
+                                            )}
+                                            method="patch"
+                                            as="button"
+                                            preserveScroll
+                                            className="text-gray-600 underline dark:text-gray-300"
+                                        >
+                                            Mark read
+                                        </Link>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
