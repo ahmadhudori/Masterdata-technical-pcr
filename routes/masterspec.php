@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 // ROUTE MODUL MASTERSPEC — INPUT MATERIAL
 // ============================================================================
 Route::group(['middleware' => ['auth', 'verified'], 'prefix' => 'masterspec'], function () {
-    // Tire Description
+    // Tire Description (Skala Jutaan Baris — Tabel: table_tire_descs)
     Route::get('/input-material-tire-description', [TireDescController::class, 'index'])->name('tire-description.index');
     Route::get('/input-material-tire-description/create', [TireDescController::class, 'create'])->name('tire-description.create');
     Route::get('/input-material-tire-description/{id}/edit', [TireDescController::class, 'edit'])->whereNumber('id')->name('tire-description.edit');

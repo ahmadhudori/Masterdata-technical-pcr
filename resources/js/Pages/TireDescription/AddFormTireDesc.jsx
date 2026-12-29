@@ -134,6 +134,16 @@ export default function AddFormTireDesc() {
 
     const submit = (event) => {
         event.preventDefault();
+
+        if (!route().has("tire-description.store")) {
+            Swal.fire({
+                icon: "error",
+                title: "Route tidak ditemukan",
+                text: "Route 'tire-description.store' belum terdaftar di routes/web.php.",
+            });
+            return;
+        }
+
         post(route("tire-description.store"), {
             preserveScroll: true,
             onSuccess: () =>
@@ -144,6 +154,17 @@ export default function AddFormTireDesc() {
                     timer: 1400,
                     showConfirmButton: false,
                 }),
+            onError: (validationErrors) => {
+                const messages = Object.values(validationErrors).flat();
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal menyimpan data",
+                    html:
+                        messages.length > 0
+                            ? messages.join("<br>")
+                            : "Periksa kembali isian form yang ditandai merah.",
+                });
+            },
         });
     };
 
@@ -254,6 +275,9 @@ export default function AddFormTireDesc() {
                                                     <input
                                                         id={field.key}
                                                         type="text"
+                                                        required={Boolean(
+                                                            field.required,
+                                                        )}
                                                         value={data[field.key]}
                                                         readOnly={
                                                             field.key ===

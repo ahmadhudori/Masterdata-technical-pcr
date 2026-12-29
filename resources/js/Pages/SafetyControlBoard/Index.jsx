@@ -22,8 +22,15 @@ export default function Index({
     yearTotals,
     monthlySummary,
 }) {
+    const today = new Date();
+    const isCurrentPeriod =
+        today.getFullYear() === year && today.getMonth() + 1 === month;
+    const defaultDay = isCurrentPeriod
+        ? Math.min(today.getDate(), daysInMonth)
+        : 1;
+
     const [selectedDate, setSelectedDate] = useState(
-        `${year}-${String(month).padStart(2, "0")}-01`,
+        `${year}-${String(month).padStart(2, "0")}-${String(defaultDay).padStart(2, "0")}`,
     );
     const [filterMonth, setFilterMonth] = useState(String(month));
     const [filterYear, setFilterYear] = useState(String(year));
@@ -300,8 +307,16 @@ export default function Index({
                                         value={data.report_date}
                                     />
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                        Jumlah karyawan mengalami kecelakaan
-                                        ringan-sedang
+                                        <span className="inline-flex items-center gap-2">
+                                            <span>
+                                                Jumlah karyawan mengalami
+                                                kecelakaan ringan-sedang
+                                            </span>
+                                            <span
+                                                aria-hidden="true"
+                                                className="h-3 w-3 shrink-0 rounded-sm bg-yellow-400"
+                                            />
+                                        </span>
                                         <input
                                             type="number"
                                             min="0"
@@ -322,8 +337,16 @@ export default function Index({
                                         )}
                                     </label>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                        Jumlah karyawan mengalami kecelakaan
-                                        parah-meninggal
+                                        <span className="inline-flex items-center gap-2">
+                                            <span>
+                                                Jumlah karyawan mengalami
+                                                kecelakaan parah-meninggal
+                                            </span>
+                                            <span
+                                                aria-hidden="true"
+                                                className="h-3 w-3 shrink-0 rounded-sm bg-red-600"
+                                            />
+                                        </span>
                                         <input
                                             type="number"
                                             min="0"

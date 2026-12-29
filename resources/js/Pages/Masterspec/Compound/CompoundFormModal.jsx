@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 // KOMPONEN: CompoundFormModal
 // ============================================================================
 // Modal Add / Edit / Copy / View untuk data Master Compound (Z) [TMCOMPD].
+// Hanya menampilkan 4 field utama (info audit ditampilkan langsung di tabel).
 
 export default function CompoundFormModal({ open, mode, item, onClose, onSaved, onNotify }) {
     const [form, setForm] = useState({ code_compd: "", description: "", spgr: "", is_active: true });
@@ -120,7 +121,7 @@ export default function CompoundFormModal({ open, mode, item, onClose, onSaved, 
                     </button>
                 </div>
 
-                {/* Form Isian */}
+                {/* Form Isian (seragam untuk Add, Edit, Copy, dan View) */}
                 <form onSubmit={handleSubmit} className="p-4 space-y-3.5 text-sm">
                     {/* CODE COMPD */}
                     <div>
@@ -192,24 +193,6 @@ export default function CompoundFormModal({ open, mode, item, onClose, onSaved, 
                             </select>
                         </div>
                     </div>
-
-                    {/* Informasi Audit (ditampilkan pada mode View & Edit) */}
-                    {(isView || isEdit) && item && (
-                        <div className="p-3 rounded-md bg-slate-50 dark:bg-gray-900/60 border border-slate-200 dark:border-gray-700 text-xs grid grid-cols-2 gap-2 text-slate-600 dark:text-gray-300">
-                            <div>
-                                <span className="font-semibold text-slate-500">Created By:</span> {item.created_by}
-                            </div>
-                            <div>
-                                <span className="font-semibold text-slate-500">Created Date:</span> {item.created_at_str}
-                            </div>
-                            <div>
-                                <span className="font-semibold text-slate-500">Updated By:</span> {item.updated_by}
-                            </div>
-                            <div>
-                                <span className="font-semibold text-slate-500">Updated Date:</span> {item.updated_at_str}
-                            </div>
-                        </div>
-                    )}
 
                     {/* Footer Tombol */}
                     <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-gray-700">

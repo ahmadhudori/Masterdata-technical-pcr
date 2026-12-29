@@ -55,9 +55,18 @@ export default function Dashboard({ approved, pending, total, safetyBoard }) {
     const [filterYear, setFilterYear] = useState(
         String(safetyBoard?.year ?? new Date().getFullYear()),
     );
+
+    const today = new Date();
+    const isCurrentPeriod =
+        today.getFullYear() === safetyBoard.year &&
+        today.getMonth() + 1 === safetyBoard.month;
+    const defaultDay = isCurrentPeriod
+        ? Math.min(today.getDate(), safetyBoard.daysInMonth)
+        : 1;
+
     const [selectedDate, setSelectedDate] = useState(
         safetyBoard
-            ? `${safetyBoard.year}-${String(safetyBoard.month).padStart(2, "0")}-01`
+            ? `${safetyBoard.year}-${String(safetyBoard.month).padStart(2, "0")}-${String(defaultDay).padStart(2, "0")}`
             : "",
     );
     const canViewSafetyBoard = hasAnyPermission(["safety control board index"]);
@@ -95,7 +104,7 @@ export default function Dashboard({ approved, pending, total, safetyBoard }) {
         setFilterMonth(String(safetyBoard.month));
         setFilterYear(String(safetyBoard.year));
         setSelectedDate(
-            `${safetyBoard.year}-${String(safetyBoard.month).padStart(2, "0")}-01`,
+            `${safetyBoard.year}-${String(safetyBoard.month).padStart(2, "0")}-${String(defaultDay).padStart(2, "0")}`,
         );
     }, [safetyBoard?.month, safetyBoard?.year]);
 

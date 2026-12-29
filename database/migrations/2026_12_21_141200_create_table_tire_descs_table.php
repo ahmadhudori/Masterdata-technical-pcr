@@ -33,7 +33,7 @@ return new class extends Migration
             $table->softDeletes();
             $table->string('deleted_by', 50)->nullable();
 
-            $table->fullText(['code', 'status', 'size', 'machine', 'type_machine', 'pattern', 'load_index', 'e_reg', 'approval_number', 'mold_number', 'type_status', 'pic_spec', 'pic_konstruksi', 'size_status', 'type_drum'], 'ft_tire_descs_search');
+            $table->index(['code', 'status', 'size', 'machine', 'type_machine', 'pattern', 'load_index', 'e_reg', 'approval_number', 'mold_number', 'type_status', 'pic_spec', 'pic_konstruksi', 'size_status', 'type_drum'], 'ft_tire_descs_search');
         });
     }
 
