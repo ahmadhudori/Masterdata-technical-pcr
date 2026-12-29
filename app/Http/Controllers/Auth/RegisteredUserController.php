@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Events\UserApprovalUpdated;
 use App\Http\Controllers\Controller;
+use App\Models\ReqNewUser;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
+use App\Notifications\NewUserRequestNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-// use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -22,36 +26,81 @@ class RegisteredUserController extends Controller
      */
     public function create(): Response
     {
-		$roles = Role::select('id', 'name')->get();
+        $roles = Role::query()
+            ->where('guard_name', 'web')
+            ->select('id', 'name')
+            ->orderBy('name')
+            ->get();
+
         return Inertia::render('Auth/Register', ['roles' => $roles]);
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
     public function store(Request $request): RedirectResponse
-    {
-        $request->validate([
-            'name' => 'required|string|max:255|unique:'.User::class,
-            'email' => 'required|string|lowercase|email|max:255',
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-			'selectedRoles' => 'required|array|max:1',
-        ]);
+	{
+		$request->validate([
+			'name' => [
+				'required',
+				'string',
+				'min:3',
+				'max:255',
+				Rule::unique('users', 'name'),
+				Rule::unique('req_new_users', 'name')->where(
+					fn ($query) => $query->where('approved', false)->whereNotNull('password')
+				),
+			],
+			'email' => ['required', 'string', 'lowercase', 'email:dns', 'max:255'],
+			'password' => ['required', 'confirmed', Rules\Password::defaults()],
+			'selectedRoles' => ['required', 'array', 'size:1'],
+			'selectedRoles.*' => [
+				'required',
+				'string',
+				Rule::exists('roles', 'name')->where('guard_name', 'web'),
+			],
+		]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => $request->password,
-        ]);
+		$requestNewUser = DB::transaction(function () use ($request) {
+			$createdRequest = ReqNewUser::create([
+				'name' => $request->string('name')->toString(),
+				'email' => $request->string('email')->toString(),
+				'password' => Hash::make($request->string('password')->toString()),
+				'role' => $request->input('selectedRoles.0'),
+				'approved' => false,
+			]);
 
-		$user->assignRole($request->selectedRoles);
+			$reviewers = User::role('Tech Spec')->get();
+			if ($reviewers->isEmpty()) {
+				throw new \RuntimeException('No active Tech Spec reviewer is available for registration requests.');
+			}
 
-        event(new Registered($user));
+			$notification = NewUserRequestNotification::forRequest($createdRequest);
+			Notification::send($reviewers, $notification);
 
-        // Auth::login($user);
+			return $createdRequest;
+		});
 
-        return redirect(route('login', absolute: false))->with('status', 'Your account has been created.');
-    }
+		$this->broadcastRequestCounts($requestNewUser);
+
+		return redirect()->route('login')->with(
+			'status',
+			'Your registration request has been submitted and is waiting for Tech Spec approval.'
+		);
+	}
+
+	private function broadcastRequestCounts(ReqNewUser $requestNewUser): void
+	{
+		$approved = ReqNewUser::where('approved', true)->count();
+		$pending = ReqNewUser::where('approved', false)->count();
+		$total = ReqNewUser::count();
+
+		broadcast(new UserApprovalUpdated(
+			approved: $approved,
+			pending: $pending,
+			total: $total,
+			type: 'new_user_request',
+			name: $requestNewUser->name,
+			role: $requestNewUser->role,
+			message: 'User baru mengajukan akses akun.',
+			notificationId: null,
+		));
+	}
 }

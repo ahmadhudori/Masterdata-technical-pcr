@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Events\UserApprovalUpdated;
 use App\Models\ReqNewUser;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller implements HasMiddleware
 {
@@ -20,6 +22,7 @@ class UserController extends Controller implements HasMiddleware
             new Middleware('permission:users create', only : ['create', 'store']),
             new Middleware('permission:users edit', only : ['edit', 'update   ']),
             new Middleware('permission:users delete', only : ['destroy']),
+            new Middleware('role:Tech Spec', only: ['reqNewUserList', 'reqNewUserApprove']),
         ];
     }
 
@@ -104,7 +107,7 @@ class UserController extends Controller implements HasMiddleware
         // validate request
         $request->validate([
             'name' => 'required|min:3|max:255|unique:users,name,'.$user->id,
-            'email' => 'required|email,'.$user->id,
+            'email' => 'required|email',
             'selectedRoles' => 'required|array|min:1',
         ]);
 
@@ -130,46 +133,6 @@ class UserController extends Controller implements HasMiddleware
         return back();
     }
 
-	// request new user
-
-    public function reqNewUser(Request $request) 
-	{
-		$request->validate([
-			"name" => "required|unique:req_new_users,name",
-			"email" => "required|email",
-			"role" => "required"
-		], [
-			'role.required' => 'Role belum diisi',
-			'name.unique' => 'Username tersebut sudah terdaftar',
-		]);
-
-		try {
-			$requestNewUser = ReqNewUser::create([
-                'name'     => $request->name,
-                'email'    => $request->email,
-                'role'     => $request->role,
-                'approved' => false,
-            ]);
-
-			$approved = ReqNewUser::where('approved', true)->count();
-			$pending = ReqNewUser::where('approved', false)->count();
-			$total = ReqNewUser::count();
-
-			broadcast(new UserApprovalUpdated($approved, $pending, $total));
-
-			return Inertia::render('Auth/RequestNewUser', [
-				"data" => $requestNewUser,
-				"roles" => Role::select("id", "name")->get()
-			]);
-		} catch (\Throwable $th) {
-			return back()->with([
-			"message" => "Something went wrong",
-			"error" => $th->getMessage() // ✅ hanya string
-		]);
-		}
-
-	}
-
 	public function reqNewUserList()
 	{
 		return Inertia::render('Users/reqNewUser/Index');
@@ -177,9 +140,40 @@ class UserController extends Controller implements HasMiddleware
 
 	public function reqNewUserApprove(ReqNewUser $requestNewUser)
 	{
-		$requestNewUser->update([
-			"approved" => true
-		]);
+        DB::transaction(function () use ($requestNewUser) {
+            $requestNewUser = ReqNewUser::query()
+                ->lockForUpdate()
+                ->findOrFail($requestNewUser->id);
+
+            if ($requestNewUser->approved) {
+                return;
+            }
+
+            if (! $requestNewUser->password) {
+                throw ValidationException::withMessages([
+                    'requestNewUser' => 'This legacy request has no password. Ask the applicant to register again.',
+                ]);
+            }
+
+            if (User::query()->where('name', $requestNewUser->name)->exists()) {
+                throw ValidationException::withMessages([
+                    'requestNewUser' => 'A user with this username already exists.',
+                ]);
+            }
+
+            $user = User::create([
+                'name' => $requestNewUser->name,
+                'email' => $requestNewUser->email,
+                'password' => $requestNewUser->password,
+            ]);
+
+            $user->assignRole($requestNewUser->role);
+
+            $requestNewUser->update([
+                'approved' => true,
+                'password' => null,
+            ]);
+        });
 
 		$approved = ReqNewUser::where('approved', true)->count();
 		$pending = ReqNewUser::where('approved', false)->count();

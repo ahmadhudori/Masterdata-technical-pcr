@@ -50,6 +50,21 @@ test('email verification status is unchanged when the email address is unchanged
     $this->assertNotNull($user->refresh()->email_verified_at);
 });
 
+test('profile can use an email address already used by another account', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create(['email' => 'shared@example.com']);
+
+    $this->actingAs($user)
+        ->patch('/profile', [
+            'name' => $user->name,
+            'email' => $otherUser->email,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/profile');
+
+    expect($user->fresh()->email)->toBe($otherUser->email);
+});
+
 test('user can delete their account', function () {
     $user = User::factory()->create();
 

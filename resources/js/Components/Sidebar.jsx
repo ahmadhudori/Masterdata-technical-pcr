@@ -52,7 +52,9 @@ export default function Sidebar({ open }) {
 
         const channel = window.Echo.channel("dashboard-users");
         const handler = (event) => {
-            setRequestNewUsers(event.pending);
+            if (typeof event?.pending === "number") {
+                setRequestNewUsers(event.pending);
+            }
         };
 
         channel.listen(".approval.updated", handler);
@@ -348,17 +350,40 @@ export default function Sidebar({ open }) {
                                                                 route: "compound.index",
                                                             },
                                                         ].map((item) => {
-                                                            const canAccess = auth.user?.roles?.[0]?.name === "Tech Spec";
-                                                            const hasRoute = canAccess && route().has(item.route);
-                                                            const targetHref = hasRoute ? route(item.route) : "#";
-                                                            const isActive = hasRoute && route().current(item.route);
+                                                            const canAccess =
+                                                                auth.user
+                                                                    ?.roles?.[0]
+                                                                    ?.name ===
+                                                                "Tech Spec";
+                                                            const hasRoute =
+                                                                canAccess &&
+                                                                route().has(
+                                                                    item.route,
+                                                                );
+                                                            const targetHref =
+                                                                hasRoute
+                                                                    ? route(
+                                                                          item.route,
+                                                                      )
+                                                                    : "#";
+                                                            const isActive =
+                                                                hasRoute &&
+                                                                route().current(
+                                                                    item.route,
+                                                                );
 
                                                             return (
                                                                 <Link
-                                                                    key={item.name}
-                                                                    href={targetHref}
+                                                                    key={
+                                                                        item.name
+                                                                    }
+                                                                    href={
+                                                                        targetHref
+                                                                    }
                                                                     className={`block rounded p-2 text-sm hover:bg-gray-600 hover:text-white before:mr-2 before:text-gray-400 before:content-['•'] ${
-                                                                        isActive ? "bg-gray-600 text-white font-semibold" : "text-gray-300"
+                                                                        isActive
+                                                                            ? "bg-gray-600 text-white font-semibold"
+                                                                            : "text-gray-300"
                                                                     }`}
                                                                 >
                                                                     {item.name}
@@ -871,17 +896,23 @@ export default function Sidebar({ open }) {
                             Report
                         </Link>
                     )}
-                    <Link
-                        href={route("request-new-users.list")}
-                        className={`block hover:bg-gray-700 p-2 mt-2 rounded ${route().current("request-new-users.*") ? "bg-gray-700" : ""}`}
-                    >
-                        <div className="flex items-center justify-between">
-                            <button type="button">Request New User</button>
-                            <span className="p-1 bg-red-600 w-5 h-5 text-xs font-bold rounded-full flex justify-center items-center">
-                                {requestNewUsers}
-                            </span>
-                        </div>
-                    </Link>
+                    {auth.user?.roles?.some(
+                        (role) => role.name === "Tech Spec",
+                    ) && (
+                        <Link
+                            href={route("request-new-users.list")}
+                            className={`block hover:bg-gray-700 p-2 mt-2 rounded ${route().current("request-new-users.*") ? "bg-gray-700" : ""}`}
+                        >
+                            <div className="flex items-center justify-between">
+                                <span>Request New User</span>
+                                {requestNewUsers > 0 && (
+                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-600 p-1 text-xs font-bold">
+                                        {requestNewUsers}
+                                    </span>
+                                )}
+                            </div>
+                        </Link>
+                    )}
                 </nav>
             </div>
         </aside>

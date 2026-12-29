@@ -3,7 +3,6 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -17,18 +16,16 @@ return new class extends Migration
         Schema::dropIfExists('one_stage_tire_descs');
         Schema::dropIfExists('two_stage_tire_descs');
 
+        if (! Schema::hasTable('table_tire_descs')) {
+            return;
+        }
+
         // 2. Penyesuaian struktur & index performa pada table_tire_descs
         Schema::table('table_tire_descs', function (Blueprint $table) {
             // Lepas unique tunggal pada code agar 1 code dapat memiliki banyak status (TM1-TM9)
-            // $table->dropUnique('table_tire_descs_code_unique');
-			DB::statement("
-				IF EXISTS (
-					SELECT 1 FROM sys.indexes
-					WHERE name = 'table_tire_descs_code_unique'
-					AND object_id = OBJECT_ID('table_tire_descs')
-				)
-					DROP INDEX [table_tire_descs_code_unique] ON [table_tire_descs];
-			");
+            if (Schema::hasIndex('table_tire_descs', 'table_tire_descs_code_unique')) {
+                $table->dropUnique('table_tire_descs_code_unique');
+            }
 
             // Penanda revisi terakhir per code agar toggle "Semua History" instan tanpa GROUP BY
             if (!Schema::hasColumn('table_tire_descs', 'is_latest')) {

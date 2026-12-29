@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\UsernameResetPassword;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,7 +13,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles;
+    use HasFactory, HasRoles, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -44,10 +45,23 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'password' => 'hashed',
         ];
     }
 
-	public function getUserPermissions() {
-		return $this->getAllPermissions()->mapWithKeys(fn($permission) => [$permission['name'] => true] );
-	}
+    public function getEmailForPasswordReset(): string
+    {
+        // Laravel uses this value as the reset-token key; username identifies the account uniquely.
+        return $this->name;
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new UsernameResetPassword($token));
+    }
+
+    public function getUserPermissions()
+    {
+        return $this->getAllPermissions()->mapWithKeys(fn ($permission) => [$permission['name'] => true]);
+    }
 }
