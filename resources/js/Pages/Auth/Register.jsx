@@ -4,6 +4,7 @@ import TextInput from "@/Components/TextInput";
 import GuestLayout from "@/Layouts/GuestLayout";
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import Select2 from "@/Components/Select2";
+import PhotoInput from "@/Components/PhotoInput";
 
 export default function Register() {
     const { roles } = usePage().props;
@@ -13,6 +14,7 @@ export default function Register() {
         password: "",
         password_confirmation: "",
         selectedRoles: [],
+        photo: null,
     });
 
     const formattedRoles = roles.map((role) => ({
@@ -120,6 +122,15 @@ export default function Register() {
                     <InputError
                         message={errors.password_confirmation}
                         className="mt-2"
+                    />
+                </div>
+
+                <div className="mt-4">
+                    <PhotoInput
+                        name={data.name}
+                        file={data.photo}
+                        onChange={(file) => setData("photo", file)}
+                        error={errors.photo}
                     />
                 </div>
 

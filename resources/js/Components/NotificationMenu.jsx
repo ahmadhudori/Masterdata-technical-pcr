@@ -1,4 +1,4 @@
-import { Link, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
 
 export default function NotificationMenu() {
@@ -9,6 +9,32 @@ export default function NotificationMenu() {
     } = usePage().props;
     const [open, setOpen] = useState(false);
     const menuRef = useRef(null);
+
+    const isTechSpec = auth.user?.roles?.some(
+        (role) => role.name === "Tech Spec",
+    );
+
+    useEffect(() => {
+        if (!isTechSpec || !window.Echo) return;
+
+        const channel = window.Echo.channel("dashboard-users");
+        const handler = (event) => {
+            if (event?.type === "new_user_request") {
+                router.reload({
+                    only: [
+                        "newUserRequestNotifications",
+                        "newUserRequestNotificationsCount",
+                    ],
+                });
+            }
+        };
+
+        channel.listen(".approval.updated", handler);
+
+        return () => {
+            channel.stopListening(".approval.updated", handler);
+        };
+    }, [isTechSpec]);
 
     useEffect(() => {
         if (!open) return;
@@ -34,7 +60,7 @@ export default function NotificationMenu() {
         };
     }, [open]);
 
-    if (!auth.user?.roles?.some((role) => role.name === "Tech Spec")) {
+    if (!isTechSpec) {
         return null;
     }
 

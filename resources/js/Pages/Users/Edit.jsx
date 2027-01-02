@@ -7,6 +7,7 @@ import Button from "@/Components/Button";
 import Card from "@/Components/Card";
 import Swal from "sweetalert2";
 import Select2 from "@/Components/Select2";
+import PhotoInput from "@/Components/PhotoInput";
 
 export default function Edit({ auth }) {
     // destruct roles and user from usepage props
@@ -22,6 +23,8 @@ export default function Edit({ auth }) {
             label: role.name,
         })),
         _method: "put",
+        photo: null,
+        remove_photo: false,
     });
 
     const formattedRoles = roles.map((role) => ({
@@ -54,9 +57,9 @@ export default function Edit({ auth }) {
 
     return (
         <DashboardLayout>
-            <Head title={"Create Users"} />
+            <Head title={"Edit User"} />
             <Container>
-                <Card title={"Create new user"}>
+                <Card title={"Edit user"}>
                     <form onSubmit={handleUpdateData}>
                         <div className="mb-4">
                             <Input
@@ -93,6 +96,33 @@ export default function Edit({ auth }) {
                                 placeholder="Pilih Role..."
                             />
                         </div>
+
+                        <div className="mb-4">
+                            <PhotoInput
+                                name={data.name}
+                                file={data.photo}
+                                currentUrl={
+                                    data.remove_photo ? null : user.photo_url
+                                }
+                                onChange={(file) => setData("photo", file)}
+                                error={errors.photo}
+                            />
+                        </div>
+                        {user.photo_url && !data.photo && (
+                            <label className="mb-4 flex items-center gap-2 text-sm text-gray-700">
+                                <input
+                                    type="checkbox"
+                                    checked={data.remove_photo}
+                                    onChange={(e) =>
+                                        setData(
+                                            "remove_photo",
+                                            e.target.checked,
+                                        )
+                                    }
+                                />
+                                Remove photo
+                            </label>
+                        )}
 
                         <div className="flex items-center gap-2">
                             <Button type={"submit"} />

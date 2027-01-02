@@ -6,6 +6,7 @@ import Button from "@/Components/Button";
 import Pagination from "@/Components/Pagination";
 import { Head, usePage } from "@inertiajs/react";
 import Search from "@/Components/Search";
+import Avatar from "@/Components/Avatar";
 import hasAnyPermission from "@/Utils/Permissions";
 export default function Index({ auth }) {
     // destruct users props
@@ -46,9 +47,14 @@ export default function Index({ auth }) {
                                                 users.per_page}
                                     </Table.Td>
                                     <Table.Td>
-                                        {user.name}
-                                        <div className="text-sm text-gray-400">
-                                            {user.email}
+                                        <div className="flex items-center gap-3">
+                                            <Avatar name={user.name} url={user.photo_url} />
+                                            <div>
+                                                {user.name}
+                                                <div className="text-sm text-gray-400">
+                                                    {user.email}
+                                                </div>
+                                            </div>
                                         </div>
                                     </Table.Td>
                                     <Table.Td>
