@@ -1,4 +1,5 @@
 import Container from "@/Components/Container";
+import Avatar from "@/Components/Avatar";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import hasAnyPermission from "@/Utils/Permissions";
 import { Link, router, usePage } from "@inertiajs/react";
@@ -9,8 +10,6 @@ export default function ReqNewUserList({ message }) {
     const [newUsers, setNewUsers] = useState(reqNewUsers);
     const [searchTerm, setSearchTerm] = useState("");
     const [keyword, setKeyword] = useState("");
-
-    console.log(auth.user.name);
 
     useEffect(() => {
         setNewUsers(reqNewUsers);
@@ -116,7 +115,13 @@ export default function ReqNewUserList({ message }) {
                                             className="bg-gray-500 text-white hover:bg-gray-600"
                                         >
                                             <td className="p-3 whitespace-nowrap">
-                                                {value.name}
+                                                <div className="flex items-center gap-3">
+                                                    <Avatar
+                                                        name={value.name}
+                                                        url={value.photo_url}
+                                                    />
+                                                    {value.name}
+                                                </div>
                                             </td>
                                             <td className="p-3 whitespace-nowrap">
                                                 {value.email}
@@ -152,7 +157,7 @@ export default function ReqNewUserList({ message }) {
                                     {newUsers.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={4}
+                                                colSpan={5}
                                                 className="p-3 text-red-400"
                                             >
                                                 Data Code {keyword} tidak

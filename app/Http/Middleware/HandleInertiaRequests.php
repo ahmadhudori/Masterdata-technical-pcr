@@ -77,6 +77,7 @@ class HandleInertiaRequests extends Middleware
                         'id' => $reqNewUser->id,
                         'name' => $reqNewUser->name,
                         'email' => $reqNewUser->email,
+                        'photo_url' => $reqNewUser->photo_url,
                         'role' => $reqNewUser->role,
                         'approved' => $reqNewUser->approved,
                         'created_at' => $reqNewUser->created_at?->diffForHumans() ?? '-',

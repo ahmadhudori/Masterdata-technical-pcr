@@ -3,6 +3,8 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Concerns\HasPhoto;
+use App\Services\UserPhotoService;
 use App\Notifications\UsernameResetPassword;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +15,13 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasPhoto, HasRoles, Notifiable;
+
+    protected static function booted(): void
+    {
+        // file foto ikut terhapus saat user dihapus (dari menu Users maupun Profile)
+        static::deleted(fn (User $user) => app(UserPhotoService::class)->delete($user->photo_path));
+    }
 
     /**
      * The attributes that are mass assignable.

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Events\UserApprovalUpdated;
 use App\Models\ReqNewUser;
 use App\Models\User;
+use App\Services\UserPhotoService;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -20,7 +22,7 @@ class UserController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:users index', only : ['index']),
             new Middleware('permission:users create', only : ['create', 'store']),
-            new Middleware('permission:users edit', only : ['edit', 'update   ']),
+            new Middleware('permission:users edit', only : ['edit', 'update']),
             new Middleware('permission:users delete', only : ['destroy']),
             new Middleware('role:Tech Spec', only: ['reqNewUserList', 'reqNewUserApprove']),
         ];
@@ -55,7 +57,7 @@ class UserController extends Controller implements HasMiddleware
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, UserPhotoService $photos)
     {
          // validate request
          $request->validate([
@@ -63,15 +65,27 @@ class UserController extends Controller implements HasMiddleware
             'email' => 'required|email',
             'password' => 'required|confirmed|min:4',
             'selectedRoles' => 'required|array|min:1',
+            'selectedRoles.*' => $this->roleRules($request),
+            'photo' => UserPhotoService::rules(),
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => bcrypt($request->password),
-        ]);
+        $photoPath = $photos->store($request->file('photo'));
 
-        $user->assignRole($request->selectedRoles);
+        try {
+            DB::transaction(function () use ($request, $photoPath) {
+                $user = User::create([
+                    'name' => $request->name,
+                    'email' => $request->email,
+                    'password' => bcrypt($request->password),
+                    'photo_path' => $photoPath,
+                ]);
+
+                $user->assignRole($request->selectedRoles);
+            });
+        } catch (\Throwable $e) {
+            $photos->delete($photoPath);
+            throw $e;
+        }
 
         return to_route('users.index');
     }
@@ -102,21 +116,41 @@ class UserController extends Controller implements HasMiddleware
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, User $user)
+    public function update(Request $request, User $user, UserPhotoService $photos)
     {
         // validate request
         $request->validate([
             'name' => 'required|min:3|max:255|unique:users,name,'.$user->id,
             'email' => 'required|email',
             'selectedRoles' => 'required|array|min:1',
+            'selectedRoles.*' => $this->roleRules($request, $user),
+            'photo' => UserPhotoService::rules(),
+            'remove_photo' => 'boolean',
         ]);
 
-        $user->update([
-            'name' => $request->name,
-            'email' => $request->email,
-        ]);
+        $oldPath = $user->photo_path;
+        $newPath = $photos->store($request->file('photo'));
+        $replaceOld = $newPath || $request->boolean('remove_photo');
 
-        $user->syncRoles($request->selectedRoles);
+        try {
+            DB::transaction(function () use ($request, $user, $newPath, $replaceOld) {
+                $user->update([
+                    'name' => $request->name,
+                    'email' => $request->email,
+                    ...($replaceOld ? ['photo_path' => $newPath] : []),
+                ]);
+
+                $user->syncRoles($request->selectedRoles);
+            });
+        } catch (\Throwable $e) {
+            $photos->delete($newPath);
+            throw $e;
+        }
+
+        // foto lama dihapus setelah database berhasil disimpan
+        if ($replaceOld) {
+            $photos->delete($oldPath);
+        }
 
         return to_route('users.index');
     }
@@ -132,6 +166,18 @@ class UserController extends Controller implements HasMiddleware
         // render view
         return back();
     }
+
+	// hanya Tech Spec (atau user yang sudah Tech Spec) yang boleh memakai role Tech Spec
+	private function roleRules(Request $request, ?User $target = null): array
+	{
+		$rules = ['string', Rule::exists('roles', 'name')->where('guard_name', 'web')];
+
+		if (! $request->user()->hasRole('Tech Spec') && ! $target?->hasRole('Tech Spec')) {
+			$rules[] = Rule::notIn(['Tech Spec']);
+		}
+
+		return $rules;
+	}
 
 	public function reqNewUserList()
 	{
@@ -165,6 +211,7 @@ class UserController extends Controller implements HasMiddleware
                 'name' => $requestNewUser->name,
                 'email' => $requestNewUser->email,
                 'password' => $requestNewUser->password,
+                'photo_path' => $requestNewUser->photo_path,
             ]);
 
             $user->assignRole($requestNewUser->role);
@@ -172,6 +219,7 @@ class UserController extends Controller implements HasMiddleware
             $requestNewUser->update([
                 'approved' => true,
                 'password' => null,
+                // 'photo_path' => null,
             ]);
         });
 

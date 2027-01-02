@@ -6,7 +6,10 @@ import Input from "@/Components/Input";
 import Button from "@/Components/Button";
 import Card from "@/Components/Card";
 import Select2 from "@/Components/Select2";
+import PhotoInput from "@/Components/PhotoInput";
 import Swal from "sweetalert2";
+import InputLabel from "@/Components/InputLabel";
+import InputError from "@/Components/InputError";
 export default function Create({ auth }) {
     // destruct roles from usepage props
     const { roles } = usePage().props;
@@ -18,16 +21,24 @@ export default function Create({ auth }) {
         selectedRoles: [],
         password: "",
         password_confirmation: "",
+        photo: null,
     });
 
-    // define method handleSelectedroles
     const formattedRoles = roles.map((role) => ({
         value: role.name,
         label: role.name,
     }));
 
     const handleSelectedRoles = (selected) => {
-        const selectedValues = selected.map((option) => option.value);
+        if (!selected) {
+            setData("selectedRoles", []);
+            return;
+        }
+
+        const selectedValues = Array.isArray(selected)
+            ? selected.map((option) => option.value)
+            : [selected.value];
+
         setData("selectedRoles", selectedValues);
     };
 
@@ -79,42 +90,6 @@ export default function Create({ auth }) {
                             />
                         </div>
                         <div className="mb-4">
-                            <div className="flex items-center gap-2 text-sm text-gray-700">
-                                Roles
-                            </div>
-                            <Select2
-                                onChange={handleSelectedRoles}
-                                options={formattedRoles}
-                                placeholder="Pilih Role..."
-                                className="text-gray-600 text-sm"
-                            />
-                            {/* {selectedOptions && selectedOptions.length > 0 && (
-                                <div>
-                                    <h4>Rasa yang Anda pilih:</h4>
-                                    <ul>
-                                        {selectedOptions.map((option) => (
-                                            <li key={option.value}>{option.label}</li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )} */}
-                        </div>
-                        {/* <div className='mb-4'>
-                            <div className={`p-4 rounded-t-lg border bg-white`}>
-                                <div className='flex items-center gap-2 text-sm text-gray-700'>
-                                    Roles
-                                </div>
-                            </div>
-                            <div className='p-4 rounded-b-lg border border-t-0 bg-gray-100'>
-                                <div className='flex flex-row flex-wrap gap-4'>
-                                    {roles.map((role, i) => (
-                                        <Checkbox label={role.name} value={role.name} onChange={handleSelectedRoles} key={i}/>
-                                    ))}
-                                </div>
-                                {errors.selectedRoles && <div className='text-xs text-red-500 mt-4'>{errors.selectedRoles}</div>}
-                            </div>
-                        </div> */}
-                        <div className="mb-4">
                             <Input
                                 label={"Password"}
                                 type={"password"}
@@ -139,6 +114,27 @@ export default function Create({ auth }) {
                                 }
                                 errors={errors.password_confirmation}
                                 placeholder="Input password confirmation..."
+                            />
+                        </div>
+                        <div className="mb-4">
+                            <InputLabel value="Role" />
+                            <Select2
+                                onChange={handleSelectedRoles}
+                                options={formattedRoles}
+                                placeholder="Choose a role..."
+                                isMulti={false}
+                            />
+                            <InputError
+                                message={errors.selectedRoles}
+                                className="mt-2"
+                            />
+                        </div>
+                        <div className="mb-4">
+                            <PhotoInput
+                                name={data.name}
+                                file={data.photo}
+                                onChange={(file) => setData("photo", file)}
+                                error={errors.photo}
                             />
                         </div>
                         <div className="flex items-center gap-2">

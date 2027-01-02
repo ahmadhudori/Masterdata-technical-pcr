@@ -6,6 +6,7 @@ use App\Events\UserApprovalUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\ReqNewUser;
 use App\Models\User;
+use App\Services\UserPhotoService;
 use App\Notifications\NewUserRequestNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
@@ -35,7 +35,7 @@ class RegisteredUserController extends Controller
         return Inertia::render('Auth/Register', ['roles' => $roles]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, UserPhotoService $photos): RedirectResponse
 	{
 		$request->validate([
 			'name' => [
@@ -50,6 +50,7 @@ class RegisteredUserController extends Controller
 			],
 			'email' => ['required', 'string', 'lowercase', 'email:dns', 'max:255'],
 			'password' => ['required', 'confirmed', Rules\Password::defaults()],
+			'photo' => UserPhotoService::rules(),
 			'selectedRoles' => ['required', 'array', 'size:1'],
 			'selectedRoles.*' => [
 				'required',
@@ -58,13 +59,17 @@ class RegisteredUserController extends Controller
 			],
 		]);
 
-		$requestNewUser = DB::transaction(function () use ($request) {
+		$photoPath = $photos->store($request->file('photo'));
+
+		try {
+		$requestNewUser = DB::transaction(function () use ($request, $photoPath) {
 			$createdRequest = ReqNewUser::create([
 				'name' => $request->string('name')->toString(),
 				'email' => $request->string('email')->toString(),
 				'password' => Hash::make($request->string('password')->toString()),
 				'role' => $request->input('selectedRoles.0'),
 				'approved' => false,
+				'photo_path' => $photoPath,
 			]);
 
 			$reviewers = User::role('Tech Spec')->get();
@@ -77,6 +82,10 @@ class RegisteredUserController extends Controller
 
 			return $createdRequest;
 		});
+		} catch (\Throwable $e) {
+			$photos->delete($photoPath);
+			throw $e;
+		}
 
 		$this->broadcastRequestCounts($requestNewUser);
 
